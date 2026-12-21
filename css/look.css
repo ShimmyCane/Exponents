@@ -1,0 +1,83 @@
+/* Look: "Comic Strip" for every Exponents page (flat, high contrast).
+   Change colours HERE only. The pages read these variables (the canvas reads them at start-up).
+   Loaded after the page styles and after kit.css, so it has the last word.
+   Rules: 3px ink borders, square corners (4px max), hard offset shadows, no blur, no gradients except the dot grid. */
+:root {
+  --ink: #111111;
+  --paper: #fffdf6;
+  --card: #ffffff;
+  --dot: #f2d1c9;
+  --accent: #3a86ff;   /* main accent: active tabs, primary fills */
+  --accent2: #ffd400;  /* secondary tile */
+  --accent3: #ff3b30;  /* secondary tile, delete, danger */
+  --danger: #ff3b30;
+  --navy: #1d3557;     /* headings */
+  --look-display: Impact, "Arial Narrow", "Arial Black", sans-serif;
+  --look-body: "Arial Narrow", Arial, sans-serif;
+  --look-hard: 4px 4px 0 var(--ink);
+  /* Kit (settings drawer) colours */
+  --kit-bg: #ffffff;
+  --kit-ink: #111111;
+  --kit-accent: #3a86ff;
+  --kit-line: #111111;
+  --kit-font: var(--look-body);
+}
+
+html { background: radial-gradient(var(--dot) 1.4px, transparent 1.6px) 0 0 / 12px 12px, var(--paper); }
+html, body { background-color: transparent; }
+body { color: var(--ink); font-family: var(--look-body); }
+h1, h2, h3 { font-family: var(--look-display); color: var(--navy); text-transform: uppercase; letter-spacing: 0.02em; }
+
+/* Every button, tab, tile and box: 3px ink border, hard shadow, flat fill */
+.btn, .tool, .menu-item, .set-row, .set-chip, .kit-btn, .kit-mini, .kit-close, .kit-select, .kit-text,
+.kit-gear, .next, .bt, .set-dot {
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: var(--look-hard);
+  text-transform: uppercase;
+  font-family: var(--look-display);
+  letter-spacing: 0.03em;
+}
+.btn, .tool, .menu-item, .set-row, .set-chip, .kit-btn, .kit-mini, .kit-close, .kit-select, .kit-gear, .next, .bt {
+  color: var(--ink);
+}
+.menu-item { text-transform: none; font-family: var(--look-body); font-weight: 700; }
+.menu-item:hover:not(.off) { background: var(--accent2); }
+.btn, .tool, .bt, .set-chip, .kit-mini, .kit-close, .kit-select, .kit-btn { background: var(--card); }
+.btn:hover:not(:disabled), .tool:hover, .bt:hover, .set-chip:hover, .kit-btn:hover, .kit-close:hover, .kit-mini:hover {
+  transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); filter: none;
+}
+.btn:active:not(:disabled), .tool:active, .bt:active, .set-chip:active, .kit-btn:active, .kit-close:active, .kit-mini:active {
+  transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink);
+}
+.btn:disabled { opacity: 1; background: var(--paper); color: var(--ink); border-style: dashed; box-shadow: none; }
+.set-chip[aria-pressed="true"], .kit-btn { background: var(--accent); color: var(--ink); font-weight: 700; }
+.kit-danger { background: var(--accent3); color: var(--ink); }
+
+/* Toggles: square knob, ink on white; on = blue */
+.set-dot { width: 40px; height: 22px; border-radius: 4px; background: var(--card); margin-top: 4px; }
+.set-dot::after { top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 0; background: var(--ink); }
+.set-dot.on { background: var(--accent); }
+.set-dot.on::after { left: 21px; }
+
+/* Sliders */
+input[type=range].exp { border: 3px solid var(--ink); border-radius: 4px; background-clip: padding-box; }
+input[type=range].exp::-webkit-slider-thumb { border: 3px solid var(--ink); border-radius: 4px; background: var(--accent2); box-shadow: 3px 3px 0 var(--ink); }
+input[type=range].exp::-moz-range-thumb { border: 3px solid var(--ink); border-radius: 4px; background: var(--accent2); }
+
+/* Focus is always visible */
+:focus-visible { outline: 3px solid var(--accent3); outline-offset: 2px; }
+
+/* Settings drawer (kit.js) */
+.kit-gear { width: 60px; height: 60px; line-height: 54px; background: var(--accent2); font-size: 28px; }
+.kit-drawer { border-left: 3px solid var(--ink); box-shadow: -4px 0 0 var(--ink); background: var(--kit-bg); color: var(--ink); font-family: var(--look-body); }
+.kit-head { background: var(--kit-bg); border-bottom: 3px solid var(--ink); }
+.kit-head h2 { font-family: var(--look-display); color: var(--navy); text-transform: uppercase; }
+.kit-section { border-bottom: 3px solid var(--ink); }
+.kit-section h3 { font-family: var(--look-display); color: var(--navy); text-transform: uppercase; }
+.kit-text { background: var(--card); border: 3px solid var(--ink); box-shadow: none; text-transform: none; font-family: var(--look-body); }
+.kit-note { border-top: 2px dashed var(--ink); }
+.kit-note-head, .kit-hint, .kit-where, .kit-empty { opacity: 1; }
+.kit-done .kit-note-text { opacity: 0.7; }
+.kit-scrim { background: rgba(17, 17, 17, 0.45); }
+.kit-log-entry h4 { font-family: var(--look-display); color: var(--navy); text-transform: uppercase; }

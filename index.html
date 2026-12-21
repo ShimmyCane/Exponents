@@ -5,29 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Exponents: start here</title>
   <style>
-    html, body { margin: 0; background: #0a1020; color: #e2e8f0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    html, body { margin: 0; }
     * { box-sizing: border-box; }
     .wrap { min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 28px 16px 110px; }
     .inner { width: min(760px, 100%); }
-    h1 { font-family: Georgia, "Times New Roman", serif; font-weight: normal; font-size: clamp(28px, 5vw, 40px); margin: 0 0 6px; color: #f8fafc; }
-    .lead { font-size: 18px; line-height: 1.5; color: #94a3b8; margin: 0 0 24px; }
-    .choices { display: grid; gap: 14px; grid-template-columns: 1fr; }
-    .choice { display: flex; align-items: center; gap: 16px; min-height: 96px; padding: 18px 20px; border-radius: 18px;
-              background: #0e1828; border: 2px solid #1e2d3d; color: #e2e8f0; text-decoration: none; }
-    .choice:hover { border-color: #60a5fa; background: #13213a; }
-    .choice:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
-    .badge { flex-shrink: 0; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-             font-size: 26px; background: #1e2d3d; color: #fff; }
-    .choice b { display: block; font-size: 22px; color: #f8fafc; margin-bottom: 4px; }
-    .choice span.t { display: block; font-size: 16px; line-height: 1.45; color: #94a3b8; }
-    .foot { margin-top: 26px; font-size: 15px; color: #64748b; line-height: 1.5; }
+    h1 { font-family: Impact, "Arial Narrow", "Arial Black", sans-serif; font-weight: normal; font-size: clamp(34px, 6vw, 52px); margin: 0 0 6px; color: var(--navy); text-transform: uppercase; }
+    .lead { font-size: 22px; line-height: 1.5; color: var(--ink); margin: 0 0 24px; }
+    .choices { display: grid; gap: 18px; grid-template-columns: 1fr; }
+    .choice { display: flex; align-items: center; gap: 16px; min-height: 96px; padding: 18px 20px; border-radius: 4px;
+              background: var(--card); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); color: var(--ink); text-decoration: none; }
+    .choice:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+    .choice:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+    .choice:focus-visible { outline: 3px solid var(--accent3); outline-offset: 3px; }
+    .badge { flex-shrink: 0; width: 60px; height: 60px; border-radius: 4px; border: 3px solid var(--ink); display: flex; align-items: center; justify-content: center;
+             font-family: Impact, "Arial Black", sans-serif; font-size: 28px; background: var(--accent); color: var(--ink); }
+    .choice:nth-child(2) .badge { background: var(--accent2); }
+    .choice:nth-child(3) .badge { background: var(--accent3); }
+    .choice b { display: block; font-family: Impact, "Arial Narrow", sans-serif; font-size: 24px; text-transform: uppercase; color: var(--ink); margin-bottom: 4px; }
+    .choice span.t { display: block; font-size: 18px; line-height: 1.45; color: var(--ink); }
+    .foot { margin-top: 26px; font-size: 17px; color: var(--ink); line-height: 1.5; }
     @media (min-width: 700px) { .choices { grid-template-columns: 1fr 1fr 1fr; } .choice { flex-direction: column; align-items: flex-start; } }
   </style>
   <link rel="stylesheet" href="css/kit.css" />
-  <style>
-    /* Kit colours for this page: the drawer is light so its buttons stay readable. */
-    :root { --kit-bg: rgba(248, 250, 252, 0.96); --kit-ink: #1e293b; --kit-accent: #2563eb; }
-  </style>
+  <link rel="stylesheet" href="css/look.css" />
+
 </head>
 <body>
 <div class="wrap">

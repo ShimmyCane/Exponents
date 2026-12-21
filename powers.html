@@ -7,49 +7,45 @@
   <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Serif+Display&display=swap" rel="stylesheet">
   <style>
-    html, body { margin: 0; background: #0a1020; }
+    html, body { margin: 0; background: var(--card); }
     * { box-sizing: border-box; }
     .bt { cursor: pointer; border: none; transition: all .18s; }
     .bt:hover { filter: brightness(1.25); }
     .nav-btn:hover:not(:disabled) { filter: brightness(1.3); transform: scale(1.08); }
     .nav-btn:active:not(:disabled) { transform: scale(0.92); }
-    .tool { cursor: pointer; border-radius: 8px; font-family: 'DM Mono', monospace; font-size: 11px;
+    .tool { cursor: pointer; border-radius: 4px; font-family: "Arial Narrow", Arial, sans-serif; font-size: 11px;
             height: 30px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px;
-            background: rgba(10,16,32,.78); backdrop-filter: blur(4px); transition: filter .15s; }
+            background: var(--card); transition: filter .15s; }
     .tool:hover { filter: brightness(1.35); }
     .menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px;
-                 border-radius: 8px; text-decoration: none; font-family: 'DM Mono', monospace; font-size: 12px;
+                 border-radius: 4px; text-decoration: none; font-family: "Arial Narrow", Arial, sans-serif; font-size: 12px;
                  background: transparent; border: none; cursor: pointer; text-align: left; }
-    .menu-item:hover:not(.off) { background: rgba(255,255,255,.05); }
+    .menu-item:hover:not(.off) { background: var(--accent2); }
     .menu-item.off { cursor: default; opacity: .45; }
     input[type=range].exp { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 3px; outline: none; }
-    input[type=range].exp::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
-      background: var(--thumb); border: 2px solid var(--thumb-edge); cursor: pointer; box-shadow: 0 0 8px var(--thumb); }
-    input[type=range].exp::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%;
-      background: var(--thumb); border: 2px solid var(--thumb-edge); cursor: pointer; }
+    input[type=range].exp::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 4px;
+      background: var(--thumb); border: 3px solid var(--thumb-edge); cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
+    input[type=range].exp::-moz-range-thumb { width: 18px; height: 18px; border-radius: 4px;
+      background: var(--thumb); border: 3px solid var(--thumb-edge); cursor: pointer; }
     .series:hover { filter: brightness(1.3); }
     .edge-arrow:hover { filter: brightness(1.35); }
     @media (max-width: 1060px) { .edge-arrow { display: none !important; } }
     .set-list { display: flex; flex-direction: column; gap: 6px; }
-    .set-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 8px; border: 1px solid var(--kit-line);
-               border-radius: 10px; background: #fff; color: var(--kit-ink); font: inherit; text-align: left; cursor: pointer; }
-    .set-dot { width: 30px; height: 16px; border-radius: 8px; background: #cbd5e1; position: relative; flex-shrink: 0; }
-    .set-dot::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: left .2s; }
+    .set-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 8px; border: 3px solid var(--kit-line);
+               border-radius: 4px; background: var(--card); color: var(--kit-ink); font: inherit; text-align: left; cursor: pointer; }
+    .set-dot { width: 30px; height: 16px; border-radius: 4px; background: var(--card); position: relative; flex-shrink: 0; }
+    .set-dot::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 4px; background: var(--card); transition: left .2s; }
     .set-dot.on { background: var(--kit-accent); }
     .set-dot.on::after { left: 16px; }
     .set-speed { display: flex; align-items: center; gap: 6px; padding-top: 6px; }
     .set-speed > span { flex: 1; }
-    .set-chip { min-height: 44px; min-width: 44px; border-radius: 8px; border: 1px solid var(--kit-line); background: #fff; color: var(--kit-ink); font: inherit; cursor: pointer; }
-    .set-chip[aria-pressed="true"] { background: var(--kit-accent); color: #fff; border-color: transparent; }
+    .set-chip { min-height: 44px; min-width: 44px; border-radius: 4px; border: 3px solid var(--kit-line); background: var(--card); color: var(--kit-ink); font: inherit; cursor: pointer; }
+    .set-chip[aria-pressed="true"] { background: var(--kit-accent); color: var(--ink); border-color: transparent; }
     .set-row:focus-visible, .set-chip:focus-visible, a:focus-visible { outline: 3px solid var(--kit-accent); outline-offset: 2px; }
   </style>
   <link rel="stylesheet" href="css/kit.css" />
-  <style>
-    /* Kit colours for this page: the drawer is light so its buttons stay readable. */
-    :root { --kit-bg: rgba(248, 250, 252, 0.96); --kit-ink: #1e293b; --kit-accent: #2563eb; }
-  </style>
+  <link rel="stylesheet" href="css/look.css" />
 </head>
 <body>
 <div id="root"></div>
@@ -85,9 +81,9 @@ const CFG = {
 };
 const expMax = b => Math.min(CFG.EXP_CAP, Math.floor(CFG.MAX_DIGITS / Math.log10(b) + 1e-9));
 
-const FONT   = "'DM Mono', monospace";
-const DISP   = "'DM Serif Display', serif";
-const CVFONT = '"DM Mono", monospace';
+const FONT   = "'Arial Narrow', Arial, sans-serif";
+const DISP   = "Impact, 'Arial Narrow', 'Arial Black', sans-serif";
+const CVFONT = "'Arial Narrow', Arial, sans-serif";
 
 // ═══════════════════════════════════════════════════════════════
 //  § 2  COLOR + THEME
@@ -101,23 +97,30 @@ function hslRgb(h, s, l) {
 const rgba = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 const mix  = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
+// Colours come from the page's CSS variables (css/look.css), so the look changes in one place.
+const PAL = (() => {
+  const cs = getComputedStyle(document.documentElement);
+  const rgbOf = n => { const v = parseInt(cs.getPropertyValue(n).trim().replace("#", ""), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
+  return { ink: rgbOf("--ink"), paper: rgbOf("--paper"), card: rgbOf("--card"), navy: rgbOf("--navy"),
+           blue: rgbOf("--accent"), yellow: rgbOf("--accent2"), red: rgbOf("--accent3") };
+})();
+// Flat comic fills: each base gets one of blue, yellow or red as its cell colour.
+// Generation k (layers mode) cycles blue, yellow, red. Outlines and text are ink.
 function makeTheme(base) {
-  const hue = CFG.BASE_HUES[base] ?? (base * 37) % 360;
-  const c = (s, l, dh = 0) => hslRgb(hue + dh, s, l);
+  const cell = [PAL.blue, PAL.yellow, PAL.red][(base + 1) % 3];
   const rgb = {
-    accent:  c(75, 62),
-    bg:      c(40, 5),
-    cell:    c(65, 48),
-    outline: c(80, 72),
-    fresh:   c(85, 68, 32),   // newly made copies, before they fuse
-    gone:    c(15, 22),       // strips about to be folded away
+    accent:  PAL.navy,     // headings and text
+    bg:      PAL.paper,
+    cell,
+    outline: PAL.ink,
+    fresh:   PAL.yellow,   // newly made copies, before they fuse
+    gone:    PAL.card,     // strips about to be folded away
   };
   return {
-    hue, rgb,
+    rgb,
     accent: rgba(rgb.accent), bg: rgba(rgb.bg), cell: rgba(rgb.cell), outline: rgba(rgb.outline),
     a: (name, alpha) => rgba(rgb[name], alpha),
-    // Generation k = the cells added by step k.  Hue wobbles around the base hue.
-    gen: k => k === 0 ? rgb.outline : c(62, k % 2 ? 42 : 54, ((k * 37) % 120) - 60),
+    gen: k => k === 0 ? PAL.card : [PAL.blue, PAL.yellow, PAL.red][k % 3],
   };
 }
 
@@ -433,7 +436,6 @@ class Field {
     const ctx = this.ctx;
     ctx.save();
     ctx.globalAlpha = alpha; ctx.strokeStyle = rgba(color); ctx.lineWidth = lw;
-    if (glow > 0) { ctx.shadowColor = rgba(this.theme.rgb.accent, 0.9); ctx.shadowBlur = glow; }
     ctx.strokeRect(r[0], r[1], r[2], r[3]);
     ctx.restore();
   }
@@ -509,11 +511,11 @@ class Field {
       const addr = b !== 10 && digits > 0 ? idx.toString(b).padStart(digits, "0") + sub(b) : "";
       const fs2 = addr ? Math.min(fs * 0.55, (s * 0.84) / (addr.length * 0.62)) : 0;
       ctx.globalAlpha = a;
-      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.fillStyle = rgba(PAL.ink, 0.92);
       ctx.font = `500 ${fs}px ${CVFONT}`;
       ctx.fillText(fmt(idx + 1), X, fs2 >= 6 ? Y - fs * 0.35 : Y);
       if (fs2 >= 6) {
-        ctx.globalAlpha = a * 0.6;
+        ctx.globalAlpha = a;
         ctx.font = `400 ${fs2}px ${CVFONT}`;
         ctx.fillText(addr, X, Y + fs * 0.5);
       }
@@ -611,7 +613,7 @@ class Field {
     const cx = this.X(x + d.w / 2), cy = this.Y(y + d.h / 2);
     this.ctx.font = `500 ${fs}px ${CVFONT}`;
     const text = this.ctx.measureText(val).width + 12 < wp && k > 0 ? val : big;
-    this.textBox(text, cx, cy, fs, "rgba(255,255,255,0.95)", alpha, "center");
+    this.textBox(text, cx, cy, fs, rgba(PAL.ink, 0.95), alpha, "center");
   }
 
   // ── frames ───────────────────────────────────────────────────
@@ -712,20 +714,20 @@ function MathRow({ base, st, theme }) {
   return (
     <div style={{ textAlign: "center" }}>
       <div style={{
-        fontSize: "clamp(22px,4.2vw,38px)", fontFamily: DISP, color: "#f8fafc",
-        textShadow: `0 0 22px ${theme.a("accent", 0.35)}`, userSelect: "none", lineHeight: 1.1,
+        fontSize: "clamp(22px,4.2vw,38px)", fontFamily: DISP, color: "var(--ink)",
+        userSelect: "none", lineHeight: 1.1,
       }}>
         <span style={{ color: theme.accent }}>{base}</span>
         <sup style={{ fontSize: "0.52em", verticalAlign: "super", color: theme.outline }}>{e}</sup>
-        <span style={{ color: "#4b5d73", fontSize: "0.5em", margin: "0 8px" }}>=</span>
-        <span style={{ color: "#f1f5f9", fontSize: "0.56em" }}>{fmt(now)}</span>
+        <span style={{ color: "var(--ink)", fontSize: "0.5em", margin: "0 8px" }}>=</span>
+        <span style={{ color: "var(--ink)", fontSize: "0.56em" }}>{fmt(now)}</span>
       </div>
-      <div style={{ height: 18, fontFamily: FONT, fontSize: 11, color: "#5b6b80", marginTop: 3 }}>
+      <div style={{ height: 18, fontFamily: FONT, fontSize: 11, color: "var(--ink)", marginTop: 3 }}>
         {nm && <>≈ {nm} · {sci(now)}</>}
       </div>
       <div style={{
         fontFamily: FONT, fontSize: 12, letterSpacing: "0.04em", height: 20, marginTop: 2,
-        color: hot ? theme.outline : theme.a("accent", 0.6), fontWeight: hot ? 600 : 400,
+        color: hot ? theme.outline : "var(--ink)", fontWeight: hot ? 600 : 400,
         display: "flex", alignItems: "center", justifyContent: "center",
         opacity: sub ? 1 : 0, transition: "opacity 0.3s, color 0.3s", whiteSpace: "nowrap",
       }}>{sub || "·"}</div>
@@ -739,14 +741,14 @@ function MathRow({ base, st, theme }) {
 function NavBtn({ label, onClick, disabled, theme, title }) {
   return (
     <button onClick={onClick} disabled={disabled} className="nav-btn" title={title} style={{
-      width: 44, height: 44, borderRadius: "50%", flexShrink: 0,
-      background: disabled ? "#0d1625" : theme.cell,
-      border: `2px solid ${disabled ? "#1e2a3a" : theme.outline}`,
-      color: disabled ? "#2a3a4e" : "#fff", fontSize: 22, lineHeight: 1,
+      width: 44, height: 44, borderRadius: 4, flexShrink: 0,
+      background: disabled ? "var(--card)" : theme.cell,
+      boxShadow: "4px 4px 0 var(--ink)", border: `3px solid ${disabled ? "var(--ink)" : theme.outline}`,
+      color: disabled ? "var(--ink)" : "var(--ink)", fontSize: 22, lineHeight: 1,
       cursor: disabled ? "not-allowed" : "pointer",
       display: "flex", alignItems: "center", justifyContent: "center",
       opacity: disabled ? 0.35 : 1,
-      boxShadow: disabled ? "none" : `0 0 16px ${theme.a("accent", 0.3)}`,
+      boxShadow: disabled ? "none" : "4px 4px 0 var(--ink)",
       transition: "all 0.15s",
     }}>{label}</button>
   );
@@ -770,13 +772,13 @@ const PAGES = [
 ];
 function PageSwitch({ current, color, line }) {
   return (
-    <nav style={{ display: "inline-flex", flexWrap: "wrap", maxWidth: "100%", border: `1px solid ${line}`, borderRadius: 8, overflow: "hidden", fontFamily: FONT, fontSize: 11, flexShrink: 0 }}>
-      <a href="index.html" style={{ padding: "5px 10px", textDecoration: "none", whiteSpace: "nowrap", color: "#94a3b8" }}>⌂ Start</a>
+    <nav style={{ display: "inline-flex", flexWrap: "wrap", maxWidth: "100%", boxShadow: "4px 4px 0 var(--ink)", border: `3px solid ${line}`, borderRadius: 4, overflow: "hidden", fontFamily: FONT, fontSize: 11, flexShrink: 0 }}>
+      <a href="index.html" style={{ padding: "5px 10px", textDecoration: "none", whiteSpace: "nowrap", color: "var(--ink)" }}>⌂ Start</a>
       {PAGES.map((p, i) => (
         <a key={p.href} href={p.href} style={{
           padding: "5px 10px", textDecoration: "none", whiteSpace: "nowrap",
           background: i === current ? color : "transparent",
-          color: i === current ? "#0a1020" : "#94a3b8", fontWeight: i === current ? 600 : 400,
+          color: i === current ? "var(--ink)" : "var(--ink)", fontWeight: i === current ? 600 : 400,
         }}>{p.label}</a>
       ))}
     </nav>
@@ -789,12 +791,12 @@ function EdgeArrows({ current, color }) {
     const st = {
       position: "fixed", top: "50%", [side]: 14, transform: "translateY(-50%)", zIndex: 30,
       display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textDecoration: "none",
-      fontFamily: FONT, fontSize: 10, color: p.href ? color : "#4b5d73", opacity: p.href ? 1 : 0.6,
+      fontFamily: FONT, fontSize: 10, color: p.href ? color : "var(--ink)", opacity: p.href ? 1 : 0.6,
     };
     const circle = (
       <span style={{
-        width: 46, height: 46, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
-        fontSize: 22, border: `2px solid ${p.href ? color : "#1e2d3d"}`, background: "rgba(10,16,32,.85)",
+        width: 46, height: 46, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center",
+        fontSize: 22, boxShadow: "4px 4px 0 var(--ink)", border: `3px solid ${p.href ? color : "var(--ink)"}`, background: "var(--card)",
       }}>{side === "left" ? "‹" : "›"}</span>
     );
     const text = <span style={{ textAlign: "center", lineHeight: 1.3 }}>{p.label}<br /><span style={{ opacity: 0.6 }}>{p.tag}</span></span>;
@@ -890,11 +892,11 @@ function App() {
   const busy    = st.phase !== "idle";
   const opLabel = busy ? (st.to > st.from ? `×${base}` : `÷${base}`) : "";
   const caption = st.replay != null ? CAPTION.replay : (CAPTION[st.phase] || CAPTION.idle).replace(/\bb\b/g, String(base));
-  const toolStyle = { color: theme.outline, border: `1px solid ${theme.a("accent", 0.3)}` };
+  const toolStyle = { color: theme.outline, boxShadow: "4px 4px 0 var(--ink)", border: `3px solid var(--ink)` };
 
   return (
     <div style={{
-      minHeight: "100vh", background: "#0a1020", color: "#e2e8f0", fontFamily: FONT,
+      minHeight: "100vh", background: "transparent", color: "var(--ink)", fontFamily: FONT,
       display: "flex", flexDirection: "column", alignItems: "center", padding: "16px 16px 90px",
     }}>
       {/* Header */}
@@ -902,13 +904,12 @@ function App() {
         <div style={{ flex: 1 }}>
           <div style={{
             fontFamily: DISP, fontSize: "clamp(20px,3.6vw,28px)", color: theme.outline, transition: "color 0.4s",
-            textShadow: `0 0 20px ${theme.a("accent", 0.3)}`,
-          }}>Exponential Powers</div>
-          <div style={{ fontSize: 9, color: "#4b5d73", marginTop: 2, letterSpacing: "0.09em", textTransform: "uppercase" }}>
+            }}>Exponential Powers</div>
+          <div style={{ fontSize: 9, color: "var(--ink)", marginTop: 2, letterSpacing: "0.09em", textTransform: "uppercase" }}>
             Multiply by the same number again and again
           </div>
         </div>
-        <div style={{ marginRight: 8 }}><PageSwitch current={0} color={theme.outline} line={theme.a("accent", 0.35)} /></div>
+        <div style={{ marginRight: 8 }}><PageSwitch current={0} color={"var(--accent)"} line={"var(--ink)"} /></div>
       </div>
 
       <EdgeArrows current={0} color={theme.outline} />
@@ -916,17 +917,17 @@ function App() {
       {/* Base tabs */}
       <div style={{
         maxWidth: "100%", overflowX: "auto", display: "flex", alignItems: "center", gap: 3,
-        background: "#131e2e", padding: 4, borderRadius: 10, marginBottom: 10,
+        background: "var(--card)", padding: 4, borderRadius: 4, marginBottom: 10,
       }}>
         {Array.from({ length: CFG.BASE_MAX - CFG.BASE_MIN + 1 }, (_, i) => i + CFG.BASE_MIN).map(b => {
           const t = makeTheme(b);
           return (
             <button key={b} className="bt" onClick={() => changeBase(b)} style={{
               fontFamily: FONT, fontSize: 11, fontWeight: 500, whiteSpace: "nowrap",
-              padding: "4px 9px", borderRadius: 7, height: 28,
-              background: base === b ? t.cell : "transparent",
-              color: base === b ? "#fff" : "#64748b",
-              boxShadow: base === b ? `0 0 11px ${t.a("accent", 0.3)}` : "none",
+              padding: "4px 9px", borderRadius: 4, height: 28,
+              background: base === b ? "var(--accent)" : "transparent",
+              color: base === b ? "var(--ink)" : "var(--ink)",
+              boxShadow: base === b ? "2px 2px 0 var(--ink)" : "none",
             }}>base {b}</button>
           );
         })}
@@ -935,10 +936,9 @@ function App() {
       {/* Field */}
       <div ref={wrapRef} style={{
         width: "min(880px,100%)", height: "clamp(300px,58vh,620px)", position: "relative",
-        background: theme.bg, borderRadius: 18, overflow: "hidden",
-        border: `1.5px solid ${theme.a("accent", 0.12)}`,
-        boxShadow: `0 0 32px ${theme.a("accent", 0.07)}, inset 0 0 24px #00000066`,
-      }}>
+        background: theme.bg, borderRadius: 4, overflow: "hidden",
+        boxShadow: "4px 4px 0 var(--ink)", border: `3px solid var(--ink)`,
+        }}>
         <canvas ref={cvRef} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", touchAction: "none", cursor: "grab" }} />
 
         <div style={{ position: "absolute", top: 10, left: 12, fontSize: 10, color: theme.accent, opacity: 0.55, letterSpacing: "0.07em", pointerEvents: "none" }}>
@@ -971,9 +971,9 @@ function App() {
             onChange={e => changeExp(+e.target.value)}
             style={{
               width: "100%", "--thumb": theme.cell, "--thumb-edge": theme.outline,
-              background: `linear-gradient(90deg, ${theme.cell} ${(target / maxExp) * 100}%, #1a2535 ${(target / maxExp) * 100}%)`,
+              background: `linear-gradient(90deg, ${theme.cell} ${(target / maxExp) * 100}%, var(--card) ${(target / maxExp) * 100}%)`,
             }} />
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, color: "#4b5d73", marginTop: 4 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, color: "var(--ink)", marginTop: 4 }}>
             <span>{base}⁰ = 1</span>
             <span style={{ color: theme.outline }}>exponent {target}</span>
             <span>{base}{sup(maxExp)}</span>
@@ -989,11 +989,11 @@ function App() {
 
       {/* Caption */}
       <div style={{
-        width: "min(560px,100%)", minHeight: 50, background: "#0e1828", borderRadius: 10, padding: "10px 16px",
-        border: `1px solid ${theme.a("accent", 0.18)}`, fontSize: 11, color: "#8193a8", lineHeight: 1.55, textAlign: "center",
+        width: "min(560px,100%)", minHeight: 50, background: "var(--card)", borderRadius: 4, padding: "10px 16px",
+        boxShadow: "4px 4px 0 var(--ink)", border: `3px solid var(--ink)`, fontSize: 11, color: "var(--ink)", lineHeight: 1.55, textAlign: "center",
       }}>{caption}</div>
 
-      <div style={{ fontSize: 9, color: "#334155", letterSpacing: "0.08em", marginTop: 12 }}>
+      <div style={{ fontSize: 9, color: "var(--ink)", letterSpacing: "0.08em", marginTop: 12 }}>
         scroll / pinch to zoom · drag to pan · ← → to step · F to fit · R to replay
       </div>
     </div>
