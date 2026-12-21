@@ -34,6 +34,21 @@
     .series:hover { filter: brightness(1.3); }
     .edge-arrow:hover { filter: brightness(1.35); }
     @media (max-width: 1060px) { .edge-arrow { display: none !important; } }
+    .set-list { display: flex; flex-direction: column; gap: 6px; }
+    .set-row { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 6px 8px; border: 1px solid var(--kit-line);
+               border-radius: 10px; background: #fff; color: var(--kit-ink); font: inherit; text-align: left; cursor: pointer; }
+    .set-row small { display: block; font-size: 13px; color: #475569; margin-top: 2px; line-height: 1.45; }
+    .set-dot { width: 30px; height: 16px; border-radius: 8px; background: #cbd5e1; position: relative; flex-shrink: 0; margin-top: 4px; }
+    .set-dot::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: left .2s; }
+    .set-dot.on { background: var(--kit-accent); }
+    .set-dot.on::after { left: 16px; }
+    .set-row:focus-visible, a:focus-visible { outline: 3px solid var(--kit-accent); outline-offset: 2px; }
+    .set-note { font-size: 14px; line-height: 1.5; color: #334155; margin: 8px 0 0; }
+  </style>
+  <link rel="stylesheet" href="css/kit.css" />
+  <style>
+    /* Kit colours for this page: the drawer is light so its buttons stay readable. */
+    :root { --kit-bg: rgba(248, 250, 252, 0.96); --kit-ink: #1e293b; --kit-accent: #2563eb; }
   </style>
 </head>
 <body>
@@ -52,7 +67,7 @@ const CFG = {
   SL_MAX: 12,                        // right edge of the super-log ruler
   RULER_W: 2000,                     // px width; the ruler scrolls sideways
   BASE_HUES: [0, 0, 213, 159, 265, 25, 340, 50, 185, 300],
-  EXP_MAX_DIGITS: 15, EXP_CAP: 40,   // mirrors index.html, for deep links
+  EXP_MAX_DIGITS: 15, EXP_CAP: 40,   // mirrors powers.html, for deep links
 };
 const FONT = "'DM Mono', monospace";
 const DISP = "'DM Serif Display', serif";
@@ -353,19 +368,20 @@ function RulerFooter() {
 //  (wide screens), and a "next" card at the bottom of the page.
 // ═══════════════════════════════════════════════════════════════
 const SERIES = [
-  { href: "index.html",   label: "Exponents",   tag: "bⁿ" },
+  { href: "powers.html",   label: "Exponents",   tag: "bⁿ" },
   { href: "uparrow.html", label: "Up-arrows",   tag: "a↑↑n" },
   { href: "numberline.html", label: "Number line", tag: "you are here" },
 ];
 
 const PAGES = [
-  { href: "index.html", label: "Exponents" },
+  { href: "powers.html", label: "Exponents" },
   { href: "uparrow.html", label: "Up-arrows" },
   { href: "numberline.html", label: "Number line" },
 ];
 function PageSwitch({ current, color, line }) {
   return (
-    <nav style={{ display: "inline-flex", border: `1px solid ${line}`, borderRadius: 8, overflow: "hidden", fontFamily: FONT, fontSize: 11, flexShrink: 0 }}>
+    <nav style={{ display: "inline-flex", flexWrap: "wrap", maxWidth: "100%", border: `1px solid ${line}`, borderRadius: 8, overflow: "hidden", fontFamily: FONT, fontSize: 11, flexShrink: 0 }}>
+      <a href="index.html" style={{ padding: "5px 10px", textDecoration: "none", whiteSpace: "nowrap", color: "#94a3b8" }}>⌂ Start</a>
       {PAGES.map((p, i) => (
         <a key={p.href} href={p.href} style={{
           padding: "5px 10px", textDecoration: "none", whiteSpace: "nowrap",
@@ -443,6 +459,8 @@ function App() {
   useEffect(() => {
     try { history.replaceState(null, "", `?base=${a}&arrows=${ar}&n=${n}`); } catch (_) { /* file:// */ }
   }, [a, ar, n]);
+  // What the child is looking at, for the notes in the settings drawer.
+  useEffect(() => { if (window.Kit) Kit.setContext(`Up-arrows: ${a} ${ARW(ar)} ${n}`); }, [a, ar, n]);
   useEffect(() => {
     const onKey = e => {
       if (["ArrowRight", "ArrowUp", "+", "="].includes(e.key)) setN(v => Math.min(CFG.N_MAX[ar], v + 1));
@@ -492,9 +510,9 @@ function App() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#0a1020", color: "#e2e8f0", fontFamily: FONT,
-                  display: "flex", flexDirection: "column", alignItems: "center", padding: "16px 16px 32px" }}>
+                  display: "flex", flexDirection: "column", alignItems: "center", padding: "16px 16px 90px" }}>
       {/* Header */}
-      <div style={{ width: "min(880px,100%)", display: "flex", alignItems: "center", marginBottom: 10 }}>
+      <div style={{ width: "min(880px,100%)", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: DISP, fontSize: "clamp(20px,3.6vw,28px)", color: theme.outline, textShadow: `0 0 20px ${theme.a(75, 62, 0.3)}` }}>
             Up-Arrow Towers
@@ -597,7 +615,7 @@ function App() {
             );
           })}
           {linkExp != null && linkExp > 0 && (
-            <a href={`index.html?base=${a}&exp=${linkExp}`} className="tool" style={{ marginTop: 8, color: theme.outline, border: `1px solid ${theme.a(75, 62, 0.3)}` }}>
+            <a href={`powers.html?base=${a}&exp=${linkExp}`} className="tool" style={{ marginTop: 8, color: theme.outline, border: `1px solid ${theme.a(75, 62, 0.3)}` }}>
               ▦ see {a}{sup(linkExp)} as a field of cells →
             </a>
           )}
@@ -619,7 +637,37 @@ function App() {
   );
 }
 
+// ═══════════════════════════════════════════════════════════════
+//  § 8  SETTINGS (in the Kit drawer) AND MOUNT
+// ═══════════════════════════════════════════════════════════════
+if (window.Kit) Kit.addSection("This page", box => {
+  const p = document.createElement("p");
+  p.className = "set-note";
+  p.textContent = "This page has no switches yet. Choose the base and the arrows on the page. Very big towers are described, not written out in full.";
+  box.appendChild(p);
+});
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+<script src="js/kit.js"></script>
+<script>
+  Kit.init({
+    site: "Exponents", version: "2.0.0", date: "2026-12-21", key: "exponents",
+    log: [
+      { version: "2.0.0", date: "2026-12-21", changes: [
+        "Restructured to the shared house style: one ⚙ settings drawer on every page.",
+        "New start screen (index.html) with three large choices.",
+        "The exponent field moved to powers.html; its settings are in the drawer.",
+        "Up-arrow and number-line pages got the same drawer, with notes and this log.",
+        "Plainer words on the start screen and the powers page header.",
+        "Previous site kept in Archive/V1." ] },
+      { version: "1.0", date: "2026-10-27", changes: [
+        "Exponent field: zoomable, with a step animation (PRs 1 and 2).",
+        "Up-arrow towers page (PRs 1 and 2).",
+        "Number line: first version, then the guided journey, to-scale line and sourced definitions (PRs 3 to 9).",
+        "Settings button on the number line, hidden regional names, small numbers (PR 10).",
+        "Version numbers were not used before 2.0.0; this entry covers PRs 1 to 10." ] }
+    ]
+  });
 </script>
 </body>
 </html>

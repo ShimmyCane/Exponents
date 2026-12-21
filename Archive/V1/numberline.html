@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Number Line</title>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Serif+Display&display=swap" rel="stylesheet">
+  <style>
+    html, body { margin: 0; background: #0a1020; }
+    * { box-sizing: border-box; }
+    button { font-family: inherit; }
+    .btn { cursor: pointer; border: 1px solid #1e2d3d; background: #0e1828; color: #94a3b8; border-radius: 8px;
+           font-size: 11px; padding: 6px 10px; transition: filter .15s, background .15s; }
+    .btn:hover:not(:disabled) { filter: brightness(1.35); }
+    .btn:disabled { opacity: .35; cursor: default; }
+    .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .flip { animation: flip .4s cubic-bezier(.2,.7,.2,1) both; }
+    @keyframes flip { from { opacity: 0; transform: perspective(700px) rotateX(-10deg) translateY(6px); } to { opacity: 1; transform: none; } }
+    .next { display: flex; align-items: center; gap: 14px; text-decoration: none; border-radius: 12px; padding: 12px 16px;
+            transition: filter .15s, transform .15s; }
+    .next:hover { filter: brightness(1.2); transform: translateX(2px); }
+    .edge-arrow:hover { filter: brightness(1.35); }
+    @media (max-width: 1060px) { .edge-arrow { display: none !important; } }
+    sup { line-height: 0; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useMemo } = React;
+
+const FONT = "'DM Mono', monospace";
+const DISP = "'DM Serif Display', serif";
+const HUE = 213;
+const T = {
+  accent: `hsl(${HUE},75%,62%)`, outline: `hsl(${HUE},80%,72%)`, cell: `hsl(${HUE},65%,48%)`,
+  a: (l, a) => `hsla(${HUE},75%,${l}%,${a})`,
+};
+
+// ═══════════════════════════════════════════════════════════════
+//  § 1  THE JOURNEY
+//
+//  One ordered list, taken from the Googology Wiki's "List of numbers"
+//  (names, values and order as the wiki gives them).  Each entry:
+//    n name · v value · a approximation · t note · j how it differs from
+//    the previous entry · l link to another page · x "ill-defined" flag
+//  Values are written as text; ^{…} makes a superscript, nested as deep as
+//  needed, so towers of exponents read as towers.
+// ═══════════════════════════════════════════════════════════════
+const CH = [
+  { name: "Counting",           short: "Counting", blurb: "Numbers you can count to. Each step is a few times bigger than the last." },
+  { name: "Names",              short: "Names",    blurb: "Every ×1,000 earns a new name. This is where numbers meet the real world: seconds, stars, atoms." },
+  { name: "Powers of powers",   short: "Powers",   blurb: "The exponent itself becomes enormous. You can describe these, but never write them out." },
+  { name: "Towers",             short: "Towers",   blurb: "Exponents of exponents: every step adds one more “10 to the power of”." },
+  { name: "Up-arrows",          short: "Arrows",   blurb: "Towers of towers. Each extra arrow repeats the operation before it." },
+  { name: "Graham and beyond",  short: "Graham",   blurb: "Numbers made for a purpose, from polygon notation to proofs in mathematics." },
+  { name: "Past all notation",  short: "Beyond",   blurb: "Defined by fast-growing functions, programs and logic, not by writing anything down." },
+];
+const E = (c, n, v, j, t, x = {}) => ({ c, n, v, j, t, ...x });
+
+const ENTRIES = [
+  // 0 · Counting
+  E(0, "One", "1", "", "Where every number starts. Everything on this page is made from it by adding, multiplying or raising to powers.", { s: "One person, one breath, one step." }),
+  E(0, "Ten", "10", "×10", "The base of our number system: ten fingers, ten digits.", { s: "Ten fingers on two hands." }),
+  E(0, "Hundred", "100", "×10", "Ten tens, or 10^{2}. You can still hold this in your head.", { s: "A century is a hundred years.", l: ["index.html?base=10&exp=2", "see 10² as a field of cells"] }),
+  E(0, "Thousand", "1,000", "×10", "The wiki also lists it as Killion. From here, the short scale gives a new name to every ×1,000.", { s: "A thousand steps is about a ten-minute walk.", l: ["index.html?base=10&exp=3", "see 10³ as a field of cells"] }),
+  E(0, "Myriad", "10,000", "×10", "The Greek word for ten thousand. East Asian languages still count in units of it.", { egg: true, s: "The popular 10,000-steps-a-day goal is about 8 kilometres of walking." }),
+  E(0, "Lakh", "100,000", "×10", "The Indian numbering system has a word for this. Ten million is a crore.", { egg: true, s: "A person has roughly 100,000 hairs on their head." }),
+  E(0, "Million", "1,000,000", "×10", "A thousand thousands. The wiki’s second class starts here.", { s: "A million seconds is about 11.6 days.", l: ["index.html?base=10&exp=6", "see 10⁶ as a field of cells"] }),
+  E(0, "Crore", "10,000,000", "×10", "Ten million, in the Indian system. The wiki also calls it Pipsqueak.", { egg: true, s: "Ten million seconds is about 116 days, nearly four months." }),
+  E(0, "Hundred million", "100,000,000", "×10", "The wiki calls it Myllion. Nine digits are still all you need.", { s: "A hundred million seconds is about 3.2 years." }),
+  // 1 · Names: the short scale, one name per ×1,000
+  E(1, "Billion", "10^{9}", "×10", "In the short scale, which Americans and most English speakers use.", { eg: "In the long scale (continental Europe, older British usage) a billion is 10¹², and 10⁹ is called a milliard.", a: "1,000,000,000", s: "A billion seconds is about 31.7 years. The Earth has about 8 billion people.", l: ["index.html?base=10&exp=9", "see 10⁹ as a field of cells"] }),
+  E(1, "Kharab", "10^{11}", "", "In the traditional Indian system: a hundred arab. (An arab, 10⁹, is a short-scale billion.)", { egg: true, a: "100,000,000,000" }),
+  E(1, "Trillion", "10^{12}", "×1,000", "A thousand billions.", { eg: "In the long scale a trillion is 10¹⁸.", a: "1,000,000,000,000", s: "A trillion seconds is about 31,700 years, back to the age of the oldest cave art. Light travels about 9.5 trillion kilometres in a year." }),
+  E(1, "Neel", "10^{13}", "", "A hundred kharab in the traditional Indian system. Also spelled nil.", { egg: true }),
+  E(1, "Quadrillion", "10^{15}", "×1,000", "A thousand trillions.", { s: "A quadrillion seconds is about 31.7 million years. Ants on Earth are estimated at around 20 quadrillion.", l: ["index.html?base=10&exp=15", "see 10¹⁵ as a field of cells"] }),
+  E(1, "Padma", "10^{15}", "", "A hundred neel: the same size as a quadrillion.", { egg: true }),
+  E(1, "Shankh", "10^{17}", "", "A hundred padma.", { egg: true }),
+  E(1, "Quintillion", "10^{18}", "×1,000", "A quintillion seconds is about 31.7 billion years: more than twice the age of the universe.", { s: "The Milky Way is about a quintillion kilometres across, roughly 100,000 light-years." }),
+  E(1, "Sextillion", "10^{21}", "×1,000", "The names are Latin: sex- means six, and each -illion is another thousand.", { s: "The Earth weighs about 6 sextillion tonnes." }),
+  E(1, "Avogadro’s number", "6.022 × 10^{23}", "about ×600", "How many particles make a mole: the atoms in 12 grams of carbon-12. A number chemists really use.", { s: "A teaspoon of water holds roughly 2 × 10²³ molecules." }),
+  E(1, "Septillion", "10^{24}", "about ×1.7", "A thousand sextillions.", { s: "Estimates of the stars in the observable universe run from about 10²² up to 10²⁴: as many as a septillion." }),
+  E(1, "Octillion", "10^{27}", "×1,000", "A thousand septillions.", { s: "A 70-kilogram adult is made of about 7 × 10²⁷ atoms, around seven octillion." }),
+  E(1, "Jō (穣)", "10^{28}", "", "Japanese numbers group by ten thousand: man 10⁴, oku 10⁸, chō 10¹², kei 10¹⁶, gai 10²⁰, jo 10²⁴, then jō 10²⁸.", { egg: true }),
+  E(1, "Nonillion", "10^{30}", "×1,000", "Spelled with an ‘i’: nonillion. Nine, in Latin, plus the same -illion.", { s: "The Sun weighs about 2 nonillion kilograms. Earth’s bacteria and archaea number around 5 nonillion." }),
+  E(1, "Decillion", "10^{33}", "×1,000", "Ten, in Latin: the tenth step of the short-scale names.", { s: "Counted in grams, the Sun weighs about 2 decillion." }),
+  E(1, "Sai (載)", "10^{44}", "", "In the same Japanese system: kō 10³², kan 10³⁶, sei 10⁴⁰, sai 10⁴⁴, then goku 10⁴⁸.", { egg: true }),
+  E(1, "Undecillion … Novemdecillion", "10^{36} … 10^{60}", "nine more names, each ×1,000", "Undecillion, duodecillion, tredecillion, quattuordecillion, quindecillion, sexdecillion, septendecillion, octodecillion, novemdecillion. The names keep going; the wiki lists them all.", { s: "Counted in kilograms, the Milky Way weighs about 2 × 10⁴² (roughly 1.15 trillion Suns, mostly dark matter): a couple of tredecillion." }),
+  E(1, "Nayuta (那由他)", "10^{60}", "", "A name from the traditional, Buddhist-influenced Japanese list. The wiki gives it as 10⁶⁰.", { egg: true }),
+  E(1, "Vigintillion", "10^{63}", "×1,000", "Twenty, in Latin: the twentieth name in the short scale.", { s: "The observable universe is about 5 × 10⁶¹ Planck lengths across, around a twentieth of a vigintillion." }),
+  E(1, "Fukashigi (不可思議)", "10^{64}", "", "It means “inconceivable”. The wiki gives it as 10⁶⁴.", { egg: true }),
+  E(1, "Muryōtaisū (無量大数)", "10^{68}", "", "It means “immeasurably large number”, the last name in the traditional Japanese list. The wiki gives it as 10⁶⁸.", { egg: true }),
+  E(1, "Eddington’s number", "1.57 × 10^{79}", "about ×10¹⁶", "Arthur Eddington’s estimate of the protons in the observable universe: 136 × 2²⁵⁶.", { s: "About as many as the atoms in the whole observable universe." }),
+  E(1, "Googol", "10^{100}", "about ×6 × 10²⁰", "A 1 followed by 100 zeros. Coined by nine-year-old Milton Sirotta, nephew of the mathematician Edward Kasner, who popularised it in 1940.", { s: "A googol is 10²⁰ times more than the atoms in the observable universe (about 10⁸⁰)." }),
+  E(1, "Planck volumes in the universe", "4.6 × 10^{185}", "about ×4.6 × 10⁸⁵", "Roughly how many Planck volumes, the smallest volume that means anything in physics, fit in the observable universe.", { s: "Fill the whole visible universe with the tiniest cells physics allows and you have only about 10¹⁸⁵ of them: still fewer than a googol squared." }),
+  E(1, "Centillion", "10^{303}", "about ×2 × 10¹¹⁷", "The short-scale name for 10³⁰³.", { s: "Even all the Planck volumes in the universe (about 10¹⁸⁵) leave you short by a factor of 10¹¹⁷." }),
+  E(1, "Short Infinity", "2^{1,024}", "about ×180,000", "The wiki’s name for the first number a 64-bit floating-point value cannot hold. Computers print anything this big as “Infinity”.", { a: "≈ 1.80 × 10^{308}" }),
+  E(1, "Faxul", "200!", "about ×4 × 10⁶⁶", "200 factorial: 1 × 2 × 3 × … × 200. Factorials outgrow any plain exponential.", { a: "≈ 7.9 × 10^{374}" }),
+  E(1, "Googolchime", "10^{1,000}", "about ×10⁶²⁵", "A 1 followed by a thousand zeros."),
+  E(1, "Millillion", "10^{3,003}", "×10²⁰⁰³", "The short-scale name for 10^(3·1000+3): the thousandth ‘-illion’."),
+  // 2 · Powers of powers
+  E(2, "Largest known prime", "2^{136,279,841} − 1", "the exponent: 3,003 → 41 million", "A Mersenne prime with about 41 million digits: the largest known prime, according to the wiki as of 2026.", { a: "≈ 8.8 × 10^{41,024,319}", s: "Printed at 3,000 digits a page, it would fill about 13,700 pages." }),
+  E(2, "Trialogue", "10^{10^{10}}", "the exponent: 41 million → 10 billion", "10↑↑3, a tower of three tens: a 1 followed by ten billion zeros. The ‘-logue’ names count the tens in a tower.", { s: "Printed at 3,000 digits a page, its ten billion digits would make a stack of paper about 330 metres high: as tall as the Eiffel Tower." }),
+  E(2, "Ballium’s number", "2.035 × 10^{138,732,019,349}", "the exponent: 10 billion → 139 billion", "Listed on the wiki with an approximate value only, so it is shown as given."),
+  E(2, "3↑↑4", "3^{3^{3^{3}}}", "the exponent: 139 billion → 3.6 trillion", "Tetration: 3^(3^(3^3)) = 3^7,625,597,484,987. The wiki writes it ⁴3.", { a: "≈ 1.26 × 10^{3,638,334,640,024}", l: ["uparrow.html?base=3&arrows=2&n=4", "build it on the Up-arrows page"] }),
+  E(2, "Googolplex", "10^{10^{100}}", "the exponent: 3.6 trillion → a googol", "10 to the power of a googol. It has more digits than there are atoms in the observable universe, so it cannot be written out.", { s: "Give every atom in the universe one digit and you would run out at 10⁸⁰: a googolplex needs 10¹⁰⁰ digits." }),
+  E(2, "Googolbang", "(10^{100})!", "the exponent: 10¹⁰⁰ → about 10¹⁰²", "A googol factorial: multiply every whole number up to a googol.", { a: "≈ 10^{9.957 × 10^{101}}" }),
+  E(2, "Kilofaxul", "(200!)!", "the exponent: 10¹⁰² → 10³⁷⁷", "The factorial of Faxul, which was already 200!.", { a: "≈ 10^{10^{377.5}}" }),
+  E(2, "Googolplexichime", "10^{10^{1,000}}", "the exponent: 10³⁷⁷ → 10¹⁰⁰⁰", "A googolplex-style number with a thousand in place of the hundred."),
+  // 3 · Towers
+  E(3, "Tetralogue", "10^{10^{10^{10}}}", "one more “10 to the power of”", "10↑↑4: four tens stacked. The number of digits is itself a number with ten billion digits."),
+  E(3, "First Skewes number", "10^{10^{10^{34}}}", "the top exponent: 10 → 34", "In 1933 Skewes bounded where the prime count first overtakes a logarithmic estimate, assuming the Riemann hypothesis. The wiki writes e^e^e^79.", { a: "≈ e^{e^{e^{79}}}" }),
+  E(3, "Googolduplex", "10^{10^{10^{100}}}", "the top exponent: 34 → 100", "Googol, googolplex, googolduplex: each name adds one more “10 to the power of”."),
+  E(3, "Megafaxul", "((200!)!)!", "the top exponent: 100 → 377", "Faxul with the factorial taken three times.", { a: "≈ 10^{10^{10^{377.5}}}" }),
+  E(3, "Second Skewes number", "10^{10^{10^{963}}}", "the top exponent: 377 → 963", "Skewes’ later bound (1955), which does not assume the Riemann hypothesis. The wiki writes e^e^e^e^7.705.", { a: "≈ e^{e^{e^{e^{7.705}}}}" }),
+  E(3, "Googolduplexichime", "10^{10^{10^{1,000}}}", "the top exponent: 963 → 1,000", "The same tower, with a thousand at the top."),
+  E(3, "Pentalogue", "10↑↑5", "one more “10 to the power of”", "Five tens stacked. The wiki’s fifth class begins just below it.", { a: "10^{10^{10^{10^{10}}}}" }),
+  E(3, "Poincaré’s number", "10^{10^{10^{10^{13}}}}", "the top exponent: 10 → 13", "Listed on the wiki, under this name, between the Pentalogue and the Googoltriplex. Poincaré recurrence is the idea that a closed system eventually returns near its starting state."),
+  E(3, "Googoltriplex", "10^{10^{10^{10^{100}}}}", "the top exponent: 13 → 100", "Googolduplex with one more level."),
+  E(3, "Hexalogue", "10↑↑6", "one more “10 to the power of”", "Six tens stacked.", { a: "10^{10^{10^{10^{10^{10}}}}}" }),
+  E(3, "Octalogue", "10↑↑8", "two more tower levels", "Eight tens stacked."),
+  E(3, "Hexadekalogue", "10↑↑16", "eight more tower levels", "Sixteen tens stacked."),
+  E(3, "Mega", "2[5]", "about 240 more levels", "Hugo Steinhaus’s polygon notation: a 2 inside a pentagon.", { a: "≈ 10↑↑258" }),
+  E(3, "Megalogue", "10↑↑1,000,000", "a million levels", "A tower of tens a million levels tall. The wiki also calls it Chilia-chilialogue."),
+  E(3, "Tritri", "3↑↑↑3", "a tower of 3s, not tens", "Bowers’ {3,3,3}: a tower of 3s about 7.6 trillion levels tall. The same number you reach with three arrows on the Up-arrows page.", { a: "= 3↑↑7,625,597,484,987", l: ["uparrow.html?base=3&arrows=3&n=3", "build it on the Up-arrows page"] }),
+  E(3, "Googolgoogolplex", "10↑↑10^{100}", "tower height: 7.6 trillion → a googol", "A tower of tens a googol levels tall. The wiki also calls it Googol-stack."),
+  // 4 · Up-arrows
+  E(4, "Hexa-taxis", "10↑↑↑6", "the tower’s height becomes a tower", "Three arrows: a tower of tens whose height is 10↑↑↑5, which is itself a tower."),
+  E(4, "Megiston", "10[5]", "five more repetitions", "Steinhaus’s notation again: a 10 inside a pentagon.", { a: "≈ 10↑↑↑11" }),
+  E(4, "Gaggol", "10↑↑↑100", "about 90 more repetitions", "Three arrows, repeated a hundred times. The wiki writes it {10,100,3}."),
+  E(4, "Gaggolchime", "10↑↑↑1,000", "900 more repetitions", "Three arrows, repeated a thousand times."),
+  E(4, "Googol-3-flex", "10↑↑↑10^{100}", "a googol repetitions", "Three arrows, repeated a googol times."),
+  E(4, "Grahal", "3↑↑↑↑3", "a fourth arrow", "Graham’s number starts here: g₁ = 3↑↑↑↑3. Already far beyond any tower you could write.", { a: "= g₁" }),
+  E(4, "Hexar", "6↑↑↑↑6", "bigger numbers, same four arrows", "Four arrows again, with 6s in place of 3s."),
+  E(4, "Boogol", "10↑^{100}10", "a hundred arrows", "A hundred arrows between two tens. The wiki writes {10,10,100}."),
+  // 5 · Graham and beyond
+  E(5, "Moser’s number", "2[2[5]]", "arrows → polygons", "Steinhaus–Moser notation: a 2 in a polygon with Mega sides.", { a: "≈ 3 ↑ Mega 3" }),
+  E(5, "Graham’s second number", "3↑^{g₁}3", "g₁ arrows between two 3s", "The second step in Graham’s construction: the number of arrows is the whole of g₁.", { a: "= g₂" }),
+  E(5, "Graham’s number", "G₆₄", "62 more steps of the same rule", "Graham and Rothschild used it as an upper bound in a problem in Ramsey theory. It once held the Guinness record for the largest number used in a proof.", { a: "= g₆₄" }),
+  E(5, "xkcd number", "A(G, G)", "Ackermann’s function applied to Graham’s number", "The wiki gives it as A(G,G), with G Graham’s number."),
+  E(5, "Conway’s Tetratri", "3→3→3→3", "chained arrows", "A chain of four 3s in Conway’s chained-arrow notation. It beats Graham’s number."),
+  E(5, "Conway’s Tetratet", "4→4→4→4", "4s instead of 3s", "The same chain with 4s."),
+  // 6 · Past all notation
+  E(6, "Gongulus", "{10,10 (100) 2}", "a new kind of separator", "Bowers’ array notation (BEAF) with a separator that adds whole dimensions to the array."),
+  E(6, "Bird’s number", "f_ϑ(Ω^ω)+2(…(7))", "a fast-growing function, iterated", "Defined with the fast-growing hierarchy by applying one function over and over. The wiki lists it just below TREE(3)."),
+  E(6, "TREE(3)", "TREE(3)", "a function from a theorem about trees", "From Kruskal’s tree theorem: the longest possible sequence of labelled trees, each not embedded in an earlier one. The wiki gives only a lower bound.", { a: "lower bound f_ψ₀(Ω_Ω^ω)(3)" }),
+  E(6, "SSCG(3)", "SSCG(3)", "a function from a theorem about graphs", "From Friedman’s subcubic graph problem: the longest sequence of subcubic graphs obeying a rule. The wiki gives only a lower bound, and it is far larger than TREE(3)."),
+  E(6, "Loader’s number", "D⁵(99)", "a program, not a formula", "The output of a short program by Ralph Loader (2001) that runs every well-formed expression of the calculus of constructions."),
+  E(6, "Σ(745)", "Σ(745)", "the busy beaver function", "A busy beaver number. The wiki marks it as the smallest known one that cannot be proved in ZFC."),
+  E(6, "Σ(1919)", "Σ(1919)", "a later busy beaver number", "The wiki gives this as an upper bound for the smallest busy beaver number unprovable in ZFC."),
+  E(6, "Rayo’s number", "Rayo(10^{100})", "a number defined by logic", "The smallest number bigger than any number that a first-order set-theory formula of a googol symbols can name. The wiki marks its definition as only partly settled.", { x: "partly ill-defined" }),
+  E(6, "BIG FOOT", "FOOT(10^{100})", "a bigger notation", "The wiki lists BIG FOOT, Little Bigeddon and Sasquatch as ill-defined: the notations were never made precise enough to be sure they name a number.", { x: "ill-defined" }),
+  E(6, "Little Bigeddon", "em(12↑↑12)", "another notation", "Ill-defined, according to the wiki.", { x: "ill-defined" }),
+  E(6, "Sasquatch", "em₂(12↑↑12)", "one more level of the same idea", "Ill-defined, according to the wiki.", { x: "ill-defined" }),
+  E(6, "Hollom’s number", "Hollom’s number", "the last entry", "The wiki’s last entry, written with the Iota function. It marks it as very ill-defined.", { a: "≈ I(6.895 × 10^{104})(200)", x: "very ill-defined" }),
+];
+const N = ENTRIES.length;
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+ENTRIES.forEach(e => { e.id = slug(e.n); });
+const CH_START = CH.map((_, c) => ENTRIES.findIndex(e => e.c === c));
+const CH_END = CH.map((_, c) => ENTRIES.map(e => e.c).lastIndexOf(c));
+
+// ═══════════════════════════════════════════════════════════════
+//  § 2  TEXT WITH SUPERSCRIPTS
+// ═══════════════════════════════════════════════════════════════
+function parseVal(s) {
+  let i = 0;
+  const run = stop => {
+    const out = []; let buf = "";
+    while (i < s.length && s[i] !== stop) {
+      if (s[i] === "^" && s[i + 1] === "{") {
+        if (buf) { out.push(buf); buf = ""; }
+        i += 2; const inner = run("}"); i++;
+        out.push({ sup: inner });
+      } else buf += s[i++];
+    }
+    if (buf) out.push(buf);
+    return out;
+  };
+  return run(null);
+}
+const renderVal = nodes => nodes.map((n, k) =>
+  typeof n === "string" ? <span key={k}>{n}</span>
+    : <sup key={k} style={{ fontSize: "0.6em", verticalAlign: "0.55em" }}>{renderVal(n.sup)}</sup>);
+const Val = ({ s }) => <>{renderVal(parseVal(s))}</>;
+
+// ═══════════════════════════════════════════════════════════════
+//  § 3  PAGE SWITCH + EDGE ARROWS (shared with the other pages)
+// ═══════════════════════════════════════════════════════════════
+const PAGES = [
+  { href: "index.html", label: "Exponents" },
+  { href: "uparrow.html", label: "Up-arrows" },
+  { href: "numberline.html", label: "Number line" },
+];
+function PageSwitch({ current }) {
+  return (
+    <nav style={{ display: "inline-flex", border: `1px solid ${T.a(62, 0.3)}`, borderRadius: 8, overflow: "hidden", fontFamily: FONT, fontSize: 11, flexShrink: 0 }}>
+      {PAGES.map((p, i) => (
+        <a key={p.href} href={p.href} style={{
+          padding: "5px 10px", textDecoration: "none", whiteSpace: "nowrap",
+          background: i === current ? T.outline : "transparent",
+          color: i === current ? "#0a1020" : "#94a3b8", fontWeight: i === current ? 600 : 400,
+        }}>{p.label}</a>
+      ))}
+    </nav>
+  );
+}
+function EdgeArrow({ page, side }) {
+  return (
+    <a href={page.href} className="edge-arrow" style={{
+      position: "fixed", top: "50%", [side]: 14, transform: "translateY(-50%)", zIndex: 30,
+      display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textDecoration: "none",
+      fontFamily: FONT, fontSize: 10, color: T.outline,
+    }}>
+      <span style={{ width: 46, height: 46, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
+                     fontSize: 22, border: `2px solid ${T.outline}`, background: "rgba(10,16,32,.85)" }}>{side === "left" ? "‹" : "›"}</span>
+      <span>{page.label}</span>
+    </a>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  § 2b  SOURCES AND DEFINITIONS
+//
+//  DEF   how each number is defined, broken into steps (same ^{…}
+//        superscript markup as the values).
+//  SRC   where to check it.  Keys refer to LINKS below.
+//  A step that says “the wiki” is something I could not confirm
+//  outside the Googology Wiki.
+// ═══════════════════════════════════════════════════════════════
+const LINKS = {
+  wiki:     ["List of numbers (Googology Wiki)", "https://googology.miraheze.org/wiki/List_of_numbers"],
+  shortlong:["Long and short scales (Wikipedia)", "https://en.wikipedia.org/wiki/Long_and_short_scales"],
+  names:    ["Names of large numbers (Wikipedia)", "https://en.wikipedia.org/wiki/Names_of_large_numbers"],
+  indian:   ["Indian numbering system (Wikipedia)", "https://en.wikipedia.org/wiki/Indian_numbering_system"],
+  lakh:     ["Lakh (Wikipedia)", "https://en.wikipedia.org/wiki/Lakh"],
+  crore:    ["Crore (Wikipedia)", "https://en.wikipedia.org/wiki/Crore"],
+  myriad:   ["Myriad (Wikipedia)", "https://en.wikipedia.org/wiki/Myriad"],
+  googol:   ["Googol (Wikipedia)", "https://en.wikipedia.org/wiki/Googol"],
+  guinness: ["Largest named number (Guinness World Records)", "https://www.guinnessworldrecords.com/world-records/385515-largest-named-number"],
+  avogadro: ["Avogadro constant (Wikipedia)", "https://en.wikipedia.org/wiki/Avogadro_constant"],
+  atoms:    ["How many atoms are in the observable universe? (Space.com)", "https://www.space.com/how-many-atoms-in-universe"],
+  atoms2:   ["How many atoms are in the observable universe? (Live Science)", "https://www.livescience.com/how-many-atoms-in-universe.html"],
+  body:     ["How many atoms are in a human? (I’m a Scientist)", "https://archive.imascientist.org.uk/orange21-zone/question/how-many-atoms-are-in-a-human/index.html"],
+  ants:     ["The abundance, biomass, and distribution of ants on Earth (PNAS, 2022)", "https://pmc.ncbi.nlm.nih.gov/articles/PMC9546634"],
+  prok:     ["Prokaryotes: the unseen majority (PNAS, 1998)", "https://pmc.ncbi.nlm.nih.gov/articles/PMC33863"],
+  sun:      ["Sun Fact Sheet (NASA NSSDC)", "https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html"],
+  mw:       ["Milky Way (Wikipedia)", "https://en.wikipedia.org/wiki/Milky_Way"],
+  planck:   ["Planck length (Swinburne COSMOS)", "https://astronomy.swinburne.edu.au/cosmos/P/Planck+Length"],
+  edd:      ["Eddington number (Wikipedia)", "https://en.wikipedia.org/wiki/Eddington_number"],
+  eddmw:    ["Eddington number (MathWorld)", "https://mathworld.wolfram.com/EddingtonNumber.html"],
+  dbl:      ["Double-precision floating-point format (Wikipedia)", "https://en.wikipedia.org/wiki/Double-precision_floating-point_format"],
+  fact:     ["Factorial (Wikipedia)", "https://en.wikipedia.org/wiki/Factorial"],
+  prime:    ["Largest known prime number (Wikipedia)", "https://en.wikipedia.org/wiki/Largest_known_prime_number"],
+  primeNews:["M136279841: new largest known Mersenne prime (heise online)", "https://heise.de/en/news/M136279841-New-largest-known-Mersenne-prime-number-confirmed-with-GPU-9989146.html"],
+  smith:    ["Amateur mathematician discovers the largest known prime (Smithsonian)", "https://www.smithsonianmag.com/smart-news/amateur-mathematician-discovers-the-largest-known-prime-number-with-more-than-41-million-digits-180985321/"],
+  up:       ["Knuth’s up-arrow notation (Wikipedia)", "https://en.wikipedia.org/wiki/Knuth%27s_up-arrow_notation"],
+  tet:      ["Tetration (Wikipedia)", "https://en.wikipedia.org/wiki/Tetration"],
+  skNicely: ["Skewes’ problem (Thomas R. Nicely)", "https://faculty.lynchburg.edu/~nicely/pi/skewes.htm"],
+  skCRC:    ["Skewes number (CRC Concise Encyclopedia of Mathematics)", "https://archive.lib.msu.edu/crcmath/math/math/s/s380.htm"],
+  skArx:    ["A new bound for the smallest x with π(x) > li(x) (arXiv)", "https://arxiv.org/pdf/math/0509312"],
+  pr:       ["Poincaré recurrence theorem (Wikipedia)", "https://en.wikipedia.org/wiki/Poincar%C3%A9_recurrence_theorem"],
+  graham:   ["Graham’s number (Wikipedia)", "https://en.wikipedia.org/wiki/Graham%27s_number"],
+  grahamY:  ["Graham’s number (Susan Stepney, University of York)", "https://www-users.york.ac.uk/~ss44/cyc/g/graham.htm"],
+  grahamG:  ["Ron Graham and the Guinness Book of Records (UC San Diego)", "https://mathweb.ucsd.edu/~fan/ron/images/guiness.html"],
+  conway:   ["Conway chained arrow notation (Wikipedia)", "https://en.wikipedia.org/wiki/Conway_chained_arrow_notation"],
+  tetratri: ["Conway’s Tetratri (Googology Wiki)", "https://googology.fandom.com/wiki/Conway%27s_Tetratri"],
+  sm:       ["Steinhaus–Moser notation (Wikipedia)", "https://en.wikipedia.org/wiki/Steinhaus%E2%80%93Moser_notation"],
+  smCRC:    ["Steinhaus–Moser notation (CRC Concise Encyclopedia)", "https://archive.lib.msu.edu/crcmath/math/math/s/s722.htm"],
+  smMrob:   ["Large numbers, part 5 (Robert Munafo)", "https://www.mrob.com/pub/math/largenum-5.html"],
+  ack:      ["Ackermann function (Wikipedia)", "https://en.wikipedia.org/wiki/Ackermann_function"],
+  fgh:      ["Fast Growing Hierarchy (Chris Bird)", "https://mrob.com/users/chrisb/Fast-Growing_Hierarchy.pdf"],
+  fgh2:     ["Fast-growing functions (cp4space)", "https://cp4space.hatsya.com/2012/12/15/fast-growing-1/"],
+  bowers:   ["Bowers Named Numbers (Chris Bird)", "https://mrob.com/users/chrisb/Bowers_Named_Numbers.pdf"],
+  bowersW:  ["Jonathan Bowers (Googology Wiki)", "https://googology.fandom.com/wiki/Jonathan_Bowers"],
+  birdW:    ["Chris Bird (Googology Wiki)", "https://googology.fandom.com/wiki/Chris_Bird"],
+  tree:     ["Kruskal’s tree theorem and the TREE function (Wikipedia)", "https://en.wikipedia.org/wiki/Kruskal%27s_tree_theorem"],
+  treeW:    ["TREE sequence (Googology Wiki)", "https://googology.fandom.com/wiki/TREE_sequence"],
+  sscg:     ["Friedman’s SSCG function (Wikipedia)", "https://en.wikipedia.org/wiki/Friedman%27s_SSCG_function"],
+  sscgG:    ["Graph minors (Adam P. Goucher, cp4space)", "https://cp4space.hatsya.com/2013/01/13/graph-minors/"],
+  loader:   ["Loader’s number (Googology Wiki)", "https://googology.fandom.com/wiki/Loader%27s_number"],
+  loaderM:  ["Bignum Bakeoff clarification (David Moews, 2001)", "https://djm.cc/bignum-clarification-i.txt"],
+  bbFront:  ["Busy Beaver Frontier (bbchallenge wiki)", "https://wiki.bbchallenge.org/wiki/Busy_Beaver_Frontier"],
+  bbnlab:   ["Busy beaver function (nLab)", "https://ncatlab.org/nlab/show/Busy+Beaver+function"],
+  bbzfc:    ["A relatively small Turing machine whose behavior is independent of set theory (arXiv)", "https://arxiv.org/pdf/1605.04343"],
+  bbAaron:  ["Busy Beaver updates (Shtetl-Optimized)", "https://scottaaronson.blog/?p=6673"],
+  bignum:   ["Who Can Name the Bigger Number? (Scott Aaronson)", "https://www.scottaaronson.com/writings/bignumbers.html"],
+  rayo:     ["Rayo’s number (Wikipedia)", "https://en.wikipedia.org/wiki/Rayo%27s_number"],
+  rayoOUP:  ["Really big numbers (Oxford University Press blog)", "https://blog.oup.com/2017/01/really-big-numbers/"],
+  xkcdB:    ["The Clarkkkkson vs. the xkcd number (xkcd blog)", "https://blog.xkcd.com/2007/01/11/the-clarkkkkson-vs-the-xkcd-number/"],
+  xkcdW:    ["xkcd number (Googology Wiki)", "https://googology.fandom.com/wiki/Xkcd_number"],
+  hollom:   ["Lawrence Hollom (Googology Wiki)", "https://googology.fandom.com/wiki/Lawrence_Hollom"],
+  japanese: ["Japanese numerals (Wikipedia)", "https://en.wikipedia.org/wiki/Japanese_numerals"],
+  bipm:     ["New SI prefixes: ronna, quetta, ronto, quecto (BIPM, 2022)", "https://www.bipm.org/en/-/2022-12-19-si-prefixes"],
+  nano:     ["Size of the nanoscale (National Nanotechnology Initiative)", "https://www.nano.gov/nanotech-101/what/nano-size"],
+  nanoHow:  ["Just how small is “nano”? (National Nanotechnology Initiative)", "https://www.nano.gov/about-nanotechnology/just-how-small-is-nano"],
+  zepto:    ["Meet the zeptosecond (Live Science)", "https://www.livescience.com/zeptosecond-shortest-time-unit-measured.html"],
+  nobel:    ["Nobel Prize in Physics 2023", "https://www.nobelprize.org/prizes/physics/2023/summary/"],
+  proton:   ["The proton radius and its relatives (arXiv)", "https://arxiv.org/pdf/2211.05419"],
+  codata:   ["Fundamental Physical Constants (NIST)", "https://physics.nist.gov/cuu/Constants/"],
+  surreal:  ["Surreal numbers (cut-the-knot)", "https://www.cut-the-knot.org/WhatIs/Infinity/SurrealNumbers.shtml"],
+  surrealA: ["Analysis on surreal numbers (arXiv)", "https://arxiv.org/pdf/1307.7392"],
+};
+
+const SRC = {
+  "One": [], "Ten": [], "Hundred": [], "Thousand": [], "Hundred million": [],
+  "Myriad": ["myriad"], "Lakh": ["lakh", "indian"], "Crore": ["crore", "indian"], "Million": ["names"],
+  "Billion": ["shortlong", "names"], "Trillion": ["shortlong", "names"], "Quadrillion": ["names", "ants"],
+  "Quintillion": ["names", "mw"], "Sextillion": ["names", "sun"], "Avogadro’s number": ["avogadro"],
+  "Septillion": ["names", "atoms"], "Octillion": ["names", "body"], "Nonillion": ["names", "sun", "prok"],
+  "Decillion": ["names", "sun"], "Undecillion … Novemdecillion": ["names", "mw"], "Vigintillion": ["names", "planck"],
+  "Eddington’s number": ["edd", "eddmw", "atoms"], "Googol": ["googol", "guinness", "atoms2"],
+  "Planck volumes in the universe": ["planck", "atoms"], "Centillion": ["names"],
+  "Short Infinity": ["dbl"], "Faxul": ["fact"], "Googolchime": [], "Millillion": ["names"],
+  "Largest known prime": ["prime", "primeNews", "smith"], "Trialogue": ["up"], "Ballium’s number": [],
+  "3↑↑4": ["tet", "up"], "Googolplex": ["googol", "guinness"], "Googolbang": ["fact"],
+  "Kilofaxul": ["fact"], "Googolplexichime": [],
+  "Tetralogue": ["up", "tet"], "First Skewes number": ["skNicely", "skCRC", "skArx"], "Googolduplex": ["googol"],
+  "Megafaxul": ["fact"], "Second Skewes number": ["skNicely", "skCRC"], "Googolduplexichime": [],
+  "Pentalogue": ["up", "tet"], "Poincaré’s number": ["pr"], "Googoltriplex": ["googol"],
+  "Hexalogue": ["up", "tet"], "Octalogue": ["up", "tet"], "Hexadekalogue": ["up", "tet"],
+  "Mega": ["sm", "smCRC", "smMrob"], "Megalogue": ["up"], "Tritri": ["up", "tet", "bowers"], "Googolgoogolplex": ["up"],
+  "Hexa-taxis": ["up"], "Megiston": ["sm", "smCRC", "smMrob"], "Gaggol": ["up", "bowers"], "Gaggolchime": ["up"],
+  "Googol-3-flex": ["up"], "Grahal": ["graham", "grahamY", "up"], "Hexar": ["up", "bowers"], "Boogol": ["up", "bowers"],
+  "Moser’s number": ["sm", "smCRC", "smMrob"], "Graham’s second number": ["graham", "grahamY"],
+  "Graham’s number": ["graham", "grahamY", "grahamG"], "xkcd number": ["xkcdB", "xkcdW", "ack"],
+  "Conway’s Tetratri": ["conway", "tetratri"], "Conway’s Tetratet": ["conway"],
+  "Gongulus": ["bowers", "bowersW"], "Bird’s number": ["birdW", "fgh"], "TREE(3)": ["tree", "treeW"],
+  "SSCG(3)": ["sscg", "sscgG"], "Loader’s number": ["loader", "loaderM"],
+  "Σ(745)": ["bbFront", "bbzfc", "bbnlab", "bbAaron"], "Σ(1919)": ["bbFront", "bignum"],
+  "Rayo’s number": ["rayo", "rayoOUP"], "BIG FOOT": [], "Little Bigeddon": [], "Sasquatch": [],
+  "Hollom’s number": ["hollom"],
+  "Kharab": ["indian"], "Neel": ["indian"], "Padma": ["indian"], "Shankh": ["indian"],
+  "Jō (穣)": ["japanese"], "Sai (載)": ["japanese"], "Nayuta (那由他)": ["japanese", "wiki"], "Fukashigi (不可思議)": ["japanese", "wiki"], "Muryōtaisū (無量大数)": ["japanese", "wiki"],
+};
+
+const DEF = {
+  "One": ["The number you get by counting a single thing.", "1 × n = n for every n: it is the multiplicative identity, and every other whole number is 1 added to itself some number of times."],
+  "Ten": ["10 = 10^{1}.", "Our number system is base ten: each place to the left is worth ×10."],
+  "Hundred": ["100 = 10 × 10 = 10^{2}."],
+  "Thousand": ["1,000 = 10 × 100 = 10^{3}.", "In the short scale, each name above a million is ×1,000 the one before."],
+  "Myriad": ["10,000 = 10^{4}, from the Greek word for ten thousand.", "Some East Asian languages count in units of 10,000: 10^{8} is 10,000 × 10,000."],
+  "Lakh": ["1 lakh = 100,000 = 10^{5}.", "Indian digit grouping writes it 1,00,000: after the first three digits, digits are grouped in pairs."],
+  "Million": ["1,000,000 = 1,000 × 1,000 = 10^{6}.", "In the short-scale naming rule, million is n = 1: 10^{3n+3} = 10^{6}."],
+  "Crore": ["1 crore = 100 lakh = 10,000,000 = 10^{7}.", "Written 1,00,00,000 in Indian digit grouping."],
+  "Hundred million": ["100,000,000 = 10^{8} = 10 crore."],
+  "Billion": ["Short scale: n-illion = 10^{3n+3}. Billion is n = 2, so 10^{3·2+3} = 10^{9}.", "§egg:Long scale (continental Europe, older British usage): billion = 10^{12}, and 10^{9} is a milliard."],
+  "Trillion": ["Short scale: n = 3, so 10^{3·3+3} = 10^{12} = 1,000 billions.", "§egg:Long scale: trillion = 10^{18}."],
+  "Quadrillion": ["Short scale: n = 4, so 10^{3·4+3} = 10^{15}."],
+  "Quintillion": ["Short scale: n = 5, so 10^{18}."],
+  "Sextillion": ["Short scale: n = 6, so 10^{21}.", "The prefix is the Latin numeral for n: bi-, tri-, quadri-, quin-, sex-, sept-, oct-, non-, dec-…"],
+  "Avogadro’s number": ["Since the 2019 SI redefinition, one mole is exactly 6.02214076 × 10^{23} elementary entities (atoms, molecules, …).", "The value was chosen to match the older definition: about this many atoms in 12 grams of carbon-12."],
+  "Septillion": ["Short scale: n = 7, so 10^{24}."],
+  "Octillion": ["Short scale: n = 8, so 10^{27}."],
+  "Nonillion": ["Short scale: n = 9, so 10^{30}.", "Spelled with an ‘i’: non- (nine, in Latin) + -illion."],
+  "Decillion": ["Short scale: n = 10, so 10^{33}."],
+  "Undecillion … Novemdecillion": ["Same rule, n = 11 to 19: 10^{3n+3} runs from 10^{36} to 10^{60}.", "In order: undecillion, duodecillion, tredecillion, quattuordecillion, quindecillion, sexdecillion, septendecillion, octodecillion, novemdecillion."],
+  "Vigintillion": ["Short scale: n = 20 (Latin viginti, twenty), so 10^{3·20+3} = 10^{63}."],
+  "Eddington’s number": ["In the 1930s Eddington argued that the fine-structure constant was exactly 1/136 (he later revised it to 1/137).", "From that he derived the count of protons in the universe: 136 × 2^{256} ≈ 1.57 × 10^{79}.", "Modern estimates put the atoms in the observable universe at about 10^{80} (the range is 10^{78} to 10^{82})."],
+  "Googol": ["A googol is 10^{100}: a 1 followed by 100 zeros.", "Milton Sirotta, aged nine, nephew of the mathematician Edward Kasner, coined the word. Kasner and James Newman popularised it in Mathematics and the Imagination (1940).", "Sources differ on when Milton coined it: Wikipedia says 1920, Guinness World Records says 1938."],
+  "Planck volumes in the universe": ["The Planck length is ℓ_P = √(ħG/c³) ≈ 1.616 × 10^{−35} m.", "A Planck volume is ℓ_P³ ≈ 4.2 × 10^{−105} m³.", "The observable universe has a radius of about 4.4 × 10^{26} m, so a volume of about 3.6 × 10^{80} m³.", "The wiki gives 4.6 × 10^{185}. Dividing the two volumes above gives about 8 × 10^{184}: the same order of magnitude, roughly 10^{185}."],
+  "Centillion": ["Short scale: n = 100 (Latin centum, a hundred), so 10^{3·100+3} = 10^{303}."],
+  "Short Infinity": ["A 64-bit IEEE-754 floating-point number has an 11-bit exponent, so the largest finite value is (2 − 2^{−52}) × 2^{1023}.", "That is about 1.797 × 10^{308}. A result at or above 2^{1,024} overflows and is stored as Infinity.", "The wiki calls 2^{1,024} Googlek or Short Infinity."],
+  "Faxul": ["n! = 1 × 2 × 3 × … × n.", "200! ≈ 7.886 × 10^{374}, a number with 375 digits."],
+  "Googolchime": ["10^{1,000}: a 1 followed by a thousand zeros.", "The name is the wiki’s."],
+  "Millillion": ["Short scale: n = 1,000 (Latin mille), so 10^{3·1000+3} = 10^{3,003}."],
+  "Largest known prime": ["A Mersenne number is 2^{p} − 1. It is a Mersenne prime when it is prime.", "p = 136,279,841 gives the 52nd known Mersenne prime, found on 12 October 2024 by Luke Durant using GPUs in the cloud, through the GIMPS project.", "Its digits: ⌊p × log₁₀ 2⌋ + 1 = 41,024,320."],
+  "Trialogue": ["10↑↑3 = 10^{10^{10}}, a tower of three tens.", "Evaluated from the top: 10^{10} = 10,000,000,000, so the number is 10^{10,000,000,000}."],
+  "Ballium’s number": ["The wiki gives only its value: about 2.035 × 10^{138,732,019,349}.", "I could not find it defined anywhere outside the wiki."],
+  "3↑↑4": ["3↑↑1 = 3.", "3↑↑2 = 3^{3} = 27.", "3↑↑3 = 3^{27} = 7,625,597,484,987.", "3↑↑4 = 3^{3↑↑3} = 3^{7,625,597,484,987}, which has about 3.638 × 10^{12} digits."],
+  "Googolplex": ["A googol is 10^{100}.", "A googolplex is 10^{googol} = 10^{10^{100}}. Kasner gave the exact definition; Milton’s own was “a 1 followed by zeros until you get tired”.", "In decimal it needs a googol + 1 digits, more than the number of atoms in the observable universe (about 10^{80})."],
+  "Googolbang": ["n! = 1 × 2 × … × n.", "A googol factorial, (10^{100})!, has about 9.96 × 10^{101} digits: it is roughly 10^{9.96 × 10^{101}}."],
+  "Kilofaxul": ["Faxul = 200! ≈ 7.9 × 10^{374}.", "Kilofaxul = (200!)!, the factorial of that number.", "Its digit count is about 10^{377}, so the number is about 10^{10^{377.5}}. The wiki writes 10^{10^{379}}; the difference is rounding."],
+  "Googolplexichime": ["10^{10^{1,000}}: like a googolplex, but with a thousand in place of the hundred.", "The name is the wiki’s."],
+  "Tetralogue": ["10↑↑4 = 10^{10^{10^{10}}}, a tower of four tens.", "Evaluate from the top: 10^{10} = 10 billion; 10^{10^{10}} = 10^{10 billion}; then 10 to that."],
+  "First Skewes number": ["π(x) counts the primes up to x. li(x) is the logarithmic integral, a smooth estimate of it. For small x, π(x) < li(x).", "Littlewood proved in 1914 that π(x) − li(x) changes sign infinitely often, but gave no place where it first does.", "In 1933 Skewes showed, assuming the Riemann hypothesis, that the first sign change comes before e^{e^{e^{79}}} ≈ 10^{10^{10^{34}}}.", "The best proven bound today is about 1.4 × 10^{316}."],
+  "Googolduplex": ["Googol = 10^{100}; googolplex = 10^{10^{100}}; googolduplex = 10^{10^{10^{100}}}.", "Each name adds one more “10 to the power of”."],
+  "Megafaxul": ["Faxul = 200!; Kilofaxul = (200!)!; Megafaxul = ((200!)!)!, the factorial taken three times.", "Each factorial adds about one “10 to the power of”: the result is about 10^{10^{10^{377.5}}}."],
+  "Second Skewes number": ["In 1955 Skewes gave the first proof of a bound that does not assume the Riemann hypothesis: the first sign change of π(x) − li(x) comes before 10^{10^{10^{963}}}.", "The wiki writes it e^{e^{e^{e^{7.705}}}}. (Some references quote 959 instead of 963.)"],
+  "Googolduplexichime": ["10^{10^{10^{1,000}}}: googolduplex with a thousand at the top instead of a hundred.", "The name is the wiki’s."],
+  "Pentalogue": ["10↑↑5 = 10^{10^{10^{10^{10}}}}, a tower of five tens.", "The ‘-logue’ numbers are 10↑↑n: tri-, tetra-, penta-, hexa-…"],
+  "Poincaré’s number": ["Poincaré recurrence: a closed system with finitely many states eventually returns arbitrarily close to where it started.", "The wiki lists 10^{10^{10^{10^{13}}}} under Poincaré’s name.", "I could not tie that exact value to a published calculation; treat it as the wiki’s."],
+  "Googoltriplex": ["Googol → googolplex → googolduplex → googoltriplex: 10^{10^{10^{10^{100}}}}, a tower of four tens with a hundred at the top."],
+  "Hexalogue": ["10↑↑6, a tower of six tens."],
+  "Octalogue": ["10↑↑8, a tower of eight tens."],
+  "Hexadekalogue": ["10↑↑16, a tower of sixteen tens."],
+  "Mega": ["Steinhaus’s polygon notation: a number n in a triangle is n^{n}; in a square, n written in n triangles; in a circle, n written in n squares.", "Moser extended this to more sides: a pentagon is n in n circles, and so on.", "Mega is 2 in a circle (the wiki writes it 2[5], a pentagon), roughly 10↑↑258."],
+  "Megalogue": ["10↑↑1,000,000: a tower of a million tens.", "The wiki also calls it Chilia-chilialogue."],
+  "Tritri": ["3↑↑↑1 = 3 and 3↑↑↑2 = 3↑↑3 = 7,625,597,484,987.", "3↑↑↑3 = 3↑↑(3↑↑↑2) = 3↑↑7,625,597,484,987: a tower of 3s that many levels tall.", "Bowers writes it {3,3,3}."],
+  "Googolgoogolplex": ["10↑↑(10^{100}): a tower of tens a googol levels tall.", "The wiki also calls it Googol-stack."],
+  "Hexa-taxis": ["10↑↑↑1 = 10, 10↑↑↑2 = 10↑↑10, and 10↑↑↑n = 10↑↑(10↑↑↑(n−1)).", "So 10↑↑↑6 is a tower of tens whose height is 10↑↑↑5, which is itself a tower."],
+  "Megiston": ["Steinhaus’s notation: 10 in a circle (the wiki writes 10[5], a pentagon).", "The wiki gives it as about 10↑↑↑11."],
+  "Gaggol": ["10↑↑↑100: three arrows, repeated a hundred times, as in 10↑↑↑n = 10↑↑(10↑↑↑(n−1)).", "Bowers’ array notation writes it {10,100,3}."],
+  "Gaggolchime": ["10↑↑↑1,000: the same rule as Gaggol with 1,000 in place of 100."],
+  "Googol-3-flex": ["10↑↑↑(10^{100}): three arrows, repeated a googol times."],
+  "Grahal": ["Knuth arrows: ↑ is exponentiation; ↑↑ repeats ↑; ↑↑↑ repeats ↑↑; ↑↑↑↑ repeats ↑↑↑.", "3↑↑↑↑3 = 3↑↑↑(3↑↑↑3) = 3↑↑↑(3↑↑7,625,597,484,987).", "This is g₁, the first step in building Graham’s number."],
+  "Hexar": ["6↑↑↑↑6: four arrows between two 6s, the same construction as 3↑↑↑↑3 with larger numbers.", "The wiki writes it Q₁,₀(6)."],
+  "Boogol": ["10↑^{100}10: a hundred arrows between two tens.", "Bowers’ array notation writes it {10,10,100}."],
+  "Moser’s number": ["Steinhaus–Moser notation: a number n in a polygon with k sides is n written in n polygons with k − 1 sides.", "Mega is 2 in a pentagon (in the wiki’s notation). Moser’s number is 2 in a megagon: a polygon with Mega sides, not a million.", "The wiki gives it as about 3 ↑ Mega 3."],
+  "Graham’s second number": ["g₁ = 3↑↑↑↑3.", "g₂ = 3 ↑^{g₁} 3: g₁ arrows between two 3s."],
+  "Graham’s number": ["g₁ = 3↑↑↑↑3, and g_{n} = 3 ↑^{g_{n−1}} 3: each step uses the previous number as its count of arrows.", "Graham’s number is G = g₆₄: sixty-four steps of that rule.", "It came from an upper bound (Graham and Rothschild, 1971) in Ramsey theory, on colouring the edges of a hypercube. Their original bound was the smaller F^{7}(12), with F(n) = 2↑^{n}3.", "Ron Graham’s number appeared in the 1980 Guinness Book of Records as the largest number used in a mathematical proof."],
+  "xkcd number": ["The Ackermann function A(m,n) grows like an up-arrow count; the wiki writes A(G,G) = 2↑^{G−2}(G+3) − 3, with G Graham’s number.", "It comes from an xkcd comic by Randall Munroe (2007).", "The wiki says it is smaller than g₆₅."],
+  "Conway’s Tetratri": ["Conway chained arrows: a→b→c = a↑^{c}b, and longer chains evaluate by repeated rules.", "Conway noted in The Book of Numbers that Graham’s number lies between 3→3→64→2 and 3→3→65→2.", "3→3→3→3 = 3→3→(3→3→2→3)→2, which is larger than 3→3→65→2, so it exceeds Graham’s number."],
+  "Conway’s Tetratet": ["The same chained-arrow construction as Tetratri with 4s: 4→4→4→4.", "The wiki approximates it by the array {4,5,3,2}."],
+  "Gongulus": ["Jonathan Bowers introduced array notation in 2002; it was extended into BEAF with Chris Bird and John Spencer.", "The wiki gives Gongulus as {10,10 (100) 2}: a parenthesised separator in place of the comma.", "Bowers coined the name. I could not confirm its exact evaluation outside the wiki."],
+  "Bird’s number": ["Chris Bird developed array notations and analysed the fast-growing hierarchy.", "The wiki gives this number as one fast-growing function applied several times: f_{ϑ(Ω^ω)+2}(f_{ϑ(Ω^ω)+1}(f_{ϑ(Ω^ω)}(f_{ϑ(Ω^ω)}(7)))).", "I could not find it defined outside the wiki."],
+  "TREE(3)": ["A sequence of trees T₁, T₂, … has each tree with labels from n kinds, tree Tᵢ with at most i vertices, and no tree embedded (as a minor, labels respected) in a later one.", "Kruskal’s tree theorem says such a sequence must end. TREE(n) is the length of the longest, a function Harvey Friedman defined.", "TREE(1) = 1, TREE(2) = 3, and TREE(3) is vastly larger than Graham’s number. The wiki gives only a lower bound."],
+  "SSCG(3)": ["SSCG(k) is the length of the longest sequence of simple subcubic graphs (every vertex has at most three edges) where no graph is a minor of a later one and the nth graph has at most k + n vertices.", "The Robertson–Seymour theorem guarantees it is finite; Harvey Friedman proposed the function.", "Adam Goucher showed that SSCG(3) is larger than TREE applied to itself a vast number of times."],
+  "Loader’s number": ["The 2001 Bignum Bakeoff asked for a C program of 512 characters or fewer that prints the largest number.", "Ralph Loader’s winning program implements a parser, type-checker and interpreter for the Huet–Coquand calculus of constructions and runs over its proofs.", "The wiki defines the output as D^{5}(99), where D(k) collects the typings provable in about log k inference steps.", "It is computable, so the busy beaver function eventually outgrows it."],
+  "Σ(745)": ["A busy beaver number: Σ(n) is the most 1s that an n-state Turing machine can leave on its tape before halting.", "The related BB(n) counts steps: BB(5) = 47,176,870, proved in 2024 by the bbchallenge project.", "Yedidia and Aaronson (2016) built a 7,910-state machine whose halting depends on ZFC being consistent; it was later cut to 748 states. Beyond such sizes, ZFC cannot settle the value.", "The wiki lists Σ(745) as the smallest known one unprovable in ZFC. I could confirm the 748-state result but not the figure 745."],
+  "Σ(1919)": ["Σ(n) is the busy beaver function, as in Σ(745).", "The wiki gives Σ(1919) as an upper bound for the smallest busy beaver number that ZFC cannot prove a value for. I could not confirm it outside the wiki."],
+  "Rayo’s number": ["Rayo(n) is the smallest number bigger than any finite number that a first-order set-theory formula using at most n symbols can name.", "Rayo’s number is Rayo(10^{100}).", "It was the winning entry in a big-number duel at MIT. Its definition is a form of the Berry paradox, made precise by fixing the language."],
+  "BIG FOOT": ["The wiki lists FOOT(10^{100}) under this name and flags it as ill-defined.", "I could not find it defined anywhere outside the wiki."],
+  "Little Bigeddon": ["The wiki lists em(12↑↑12) and flags it as ill-defined.", "I could not find it defined anywhere outside the wiki."],
+  "Sasquatch": ["The wiki lists em₂(12↑↑12), a one-level extension of Little Bigeddon, and flags it as ill-defined.", "I could not find it defined anywhere outside the wiki."],
+  "Kharab": ["Traditional Indian names double the zeros each time: lakh 10^{5}, crore 10^{7}, arab 10^{9}, kharab 10^{11}.", "1 kharab = 100 arab = 10^{11}."],
+  "Neel": ["1 neel = 100 kharab = 10^{13}.", "Also spelled nil."],
+  "Padma": ["1 padma = 100 neel = 10^{15}, the same size as a short-scale quadrillion."],
+  "Shankh": ["1 shankh = 100 padma = 10^{17}.", "The list continues: mahashankh is 10^{19}."],
+  "Jō (穣)": ["Japanese counts in myriads: after 10,000 (man) every new unit is ×10,000.", "man 10^{4}, oku 10^{8}, chō 10^{12}, kei 10^{16}, gai 10^{20}, jo 10^{24}, jō 10^{28}."],
+  "Sai (載)": ["The next names in the list: kō 10^{32}, kan 10^{36}, sei 10^{40}, sai 10^{44}, goku 10^{48}."],
+  "Nayuta (那由他)": ["The traditional list continues past goku with Buddhist-influenced names.", "Wikipedia confirms the values up to goku (10^{48}); the wiki gives nayuta as 10^{60}."],
+  "Fukashigi (不可思議)": ["The name means “inconceivable”.", "The wiki gives it as 10^{64}; I could not confirm that outside the wiki."],
+  "Muryōtaisū (無量大数)": ["The name means “immeasurably large number” and is the last in the traditional list.", "The wiki gives it as 10^{68}; I could not confirm that outside the wiki."],
+  "Hollom’s number": ["Lawrence Hollom invented the iota function, a pseudo-function meant to grow as fast as possible.", "The wiki gives the number as about I(6.895 × 10^{104})(200) and flags it as very ill-defined."],
+};
+
+// ═══════════════════════════════════════════════════════════════
+//  § 2c  WHERE EACH NUMBER SITS ON THE LINE
+//
+//  Scaled mode stitches four scales end to end:
+//    up to a googol    one unit per power of ten (each unit is ×10)
+//    up to 10↑↑12      one tower level ("10 to the power of") = 40 units
+//    up to 10↑↑1,000   the tower's height, on a log scale
+//    beyond            the height of the height, on a log-log scale
+//  The notation-defined numbers after Googolgoogolplex cannot be
+//  compared by size, so they are placed in order only.
+//  A magnitude is {lg: log10 of the value} or {t: [h, v]}, meaning
+//  10^10^…^v with h tens.
+// ═══════════════════════════════════════════════════════════════
+const MAG = {
+  "One": { lg: 0 }, "Ten": { lg: 1 }, "Hundred": { lg: 2 }, "Thousand": { lg: 3 }, "Myriad": { lg: 4 }, "Lakh": { lg: 5 },
+  "Million": { lg: 6 }, "Crore": { lg: 7 }, "Hundred million": { lg: 8 }, "Billion": { lg: 9 }, "Trillion": { lg: 12 },
+  "Quadrillion": { lg: 15 }, "Quintillion": { lg: 18 }, "Sextillion": { lg: 21 }, "Avogadro’s number": { lg: 23.78 },
+  "Septillion": { lg: 24 }, "Octillion": { lg: 27 }, "Nonillion": { lg: 30 }, "Decillion": { lg: 33 },
+  "Undecillion … Novemdecillion": { lg: 48 }, "Vigintillion": { lg: 63 }, "Eddington’s number": { lg: 79.2 }, "Googol": { lg: 100 },
+  "Kharab": { lg: 11 }, "Neel": { lg: 13 }, "Padma": { lg: 15 }, "Shankh": { lg: 17 }, "Jō (穣)": { lg: 28 }, "Sai (載)": { lg: 44 },
+  "Nayuta (那由他)": { lg: 60 }, "Fukashigi (不可思議)": { lg: 64 }, "Muryōtaisū (無量大数)": { lg: 68 },
+  "Planck volumes in the universe": { lg: 185.66 }, "Centillion": { lg: 303 }, "Short Infinity": { lg: 308.25 }, "Faxul": { lg: 374.9 },
+  "Googolchime": { lg: 1000 }, "Millillion": { lg: 3003 },
+  "Largest known prime": { lg: 41024319.9 }, "Trialogue": { lg: 1e10 }, "Ballium’s number": { lg: 138732019349.3 }, "3↑↑4": { lg: 3638334640024.1 },
+  "Googolplex": { t: [2, 100] }, "Googolbang": { t: [1, 9.957e101] }, "Kilofaxul": { t: [2, 377.47] }, "Googolplexichime": { t: [2, 1000] },
+  "Tetralogue": { t: [3, 10] }, "First Skewes number": { t: [3, 34] }, "Googolduplex": { t: [3, 100] }, "Megafaxul": { t: [3, 377.47] },
+  "Second Skewes number": { t: [3, 963] }, "Googolduplexichime": { t: [3, 1000] }, "Pentalogue": { t: [4, 10] }, "Poincaré’s number": { t: [4, 13] },
+  "Googoltriplex": { t: [4, 100] }, "Hexalogue": { t: [5, 10] }, "Octalogue": { t: [7, 10] }, "Hexadekalogue": { t: [15, 10] },
+  "Mega": { t: [257, 10] }, "Megalogue": { t: [999999, 10] }, "Tritri": { t: [7.6e12, 10] }, "Googolgoogolplex": { t: [1e100, 10] },
+};
+const slPlain = x => x < 10 ? Math.log10(Math.max(1, x)) : 1 + slPlain(Math.log10(x));
+const slogOf = m => m.t ? m.t[0] + slPlain(m.t[1]) : (m.lg < 1 ? m.lg : 1 + slPlain(m.lg));
+const S_GOOGOL = 1 + slPlain(100), P_TOWER = 100, W_TOWER = 40;
+const P12 = P_TOWER + (12 - S_GOOGOL) * W_TOWER, P3 = P12 + 60 * Math.log10(1e3 / 12);
+function scaledPos(m) {
+  if (m.lg !== undefined && m.lg <= 100) return m.lg;
+  const s = slogOf(m);
+  if (s <= 12) return P_TOWER + (s - S_GOOGOL) * W_TOWER;
+  if (s <= 1e3) return P12 + 60 * Math.log10(s / 12);
+  return P3 + 120 * Math.log10(Math.log10(s) / 3);
+}
+const LAST_SCALED = Math.max(...ENTRIES.filter(e => MAG[e.n]).map(e => scaledPos(MAG[e.n])));
+{
+  let k = 0;
+  ENTRIES.forEach((e, i) => {
+    e.i = i;
+    if (MAG[e.n]) e.pos = scaledPos(MAG[e.n]);
+    else { e.ord = true; e.pos = LAST_SCALED + 40 + k * 35; k++; }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  § 2d  THE SMALL JOURNEY  (numbers between 0 and 1)
+//
+//  Same cards, same line, seen from the other side.  A number's place
+//  on the line comes from its reciprocal: 1/1,000 sits where 1,000
+//  does in the big journey, so the further right, the closer to zero.
+//  Values come from the wiki list’s smallest class (“Class 0.5”); the
+//  prefixes and physical examples from the sources on each card.
+// ═══════════════════════════════════════════════════════════════
+const CH_SMALL = [
+  { name: "Fractions",          short: "Fractions", blurb: "Parts of one. Cut something into equal pieces and take some of them." },
+  { name: "Tenths and smaller", short: "Decimals",  blurb: "Each step is ÷10: one more zero after the point. Every ÷1,000 has its own science prefix." },
+  { name: "Past every prefix",  short: "Past",      blurb: "Smaller than any prefix in the metric system, down to the smallest length physics talks about and beyond." },
+  { name: "One over the giants",short: "Giants",    blurb: "The reciprocal of every huge number in the other journey: one divided by a tower, by Graham’s sequence, and then an infinitesimal." },
+];
+const SMALL = [
+  // 0 · Fractions
+  E(0, "One whole", "1", "", "The top of this journey. Everything after it is smaller: a part of one, between 0 and 1.", { s: "One whole pie, one whole metre, one whole day." }),
+  E(0, "Three quarters", "3/4", "", "Three of four equal pieces.", { a: "= 0.75", s: "Three quarters of an hour is 45 minutes." }),
+  E(0, "Half", "1/2", "", "Cut something into two equal pieces and take one.", { a: "= 0.5", s: "A fair coin lands heads half the time. Half an hour is 30 minutes." }),
+  E(0, "Third", "1/3", "", "One of three equal pieces. As a decimal it never ends.", { a: "= 0.333…", s: "A third of a circle is 120 degrees." }),
+  E(0, "Quarter", "1/4", "", "One of four equal pieces.", { a: "= 0.25", s: "A quarter of a year is three months." }),
+  E(0, "Fifth", "1/5", "", "One of five equal pieces.", { a: "= 0.2", s: "One finger is a fifth of the fingers on one hand." }),
+  E(0, "Tenth", "1/10", "", "One of ten equal pieces. Each place to the right of the decimal point is another ÷10.", { a: "= 0.1 = 10^{−1}", s: "A tenth of a metre is 10 centimetres, about a palm’s width." }),
+  E(0, "Hundredth", "1/100", "", "One of a hundred equal pieces.", { a: "= 0.01 = 10^{−2}", s: "One percent is a hundredth. A centimetre is a hundredth of a metre." }),
+  E(0, "Thousandth", "10^{−3}", "", "One of a thousand equal pieces.", { a: "= 0.001", s: "A millimetre is a thousandth of a metre: about the thickness of a credit card." }),
+  // 1 · Tenths and smaller
+  E(1, "Ten-thousandth", "10^{−4}", "", "Four places after the decimal point.", { a: "= 0.0001", s: "A sheet of paper is about a ten-thousandth of a metre thick (0.1 millimetres)." }),
+  E(1, "Millionth", "10^{−6}", "", "The metric prefix is micro-: a micrometre is a millionth of a metre. The wiki calls it Plasmarillion.", { a: "= 0.000001", s: "A human hair is roughly 80 micrometres across; a bacterium is a micrometre or two." }),
+  E(1, "Billionth", "10^{−9}", "", "The prefix is nano-: a nanometre is a billionth of a metre. The wiki calls it Fractillion.", { s: "A DNA double helix is about 2 nanometres wide, and a fingernail grows about a nanometre every second." }),
+  E(1, "Trillionth", "10^{−12}", "", "The prefix is pico-.", { s: "In a picosecond, light travels about 0.3 millimetres." }),
+  E(1, "Quadrillionth", "10^{−15}", "", "The prefix is femto-.", { s: "A proton is about a femtometre across (its radius is roughly 0.84 femtometres)." }),
+  E(1, "Quintillionth", "10^{−18}", "", "The prefix is atto-.", { s: "The shortest flashes of light last hundreds of attoseconds. Making them won the 2023 Nobel Prize in Physics." }),
+  E(1, "Sextillionth", "10^{−21}", "", "The prefix is zepto-.", { s: "In 2020 physicists timed light crossing a hydrogen molecule: about 247 zeptoseconds." }),
+  E(1, "Septillionth", "10^{−24}", "", "The prefix is yocto-.", { s: "A proton weighs about 1.7 yoctograms." }),
+  E(1, "Octillionth", "10^{−27}", "", "The prefix is ronto-, one of the four newest SI prefixes (2022).", { s: "An electron weighs about 0.9 rontograms." }),
+  E(1, "Nonillionth", "10^{−30}", "", "The prefix is quecto-, the smallest in the metric system.", { s: "A quectogram is roughly a thousandth of an electron’s mass." }),
+  E(1, "Decillionth", "10^{−33}", "", "No metric prefix goes this small: quecto- is the last one.", {}),
+  // 2 · Past every prefix
+  E(2, "Planck length (in metres)", "1.6 × 10^{−35}", "", "The Planck length, built from just three constants of nature. It is commonly taken as the scale where gravity and quantum physics have to be combined.", { s: "A proton is about 10²⁰ Planck lengths across." }),
+  E(2, "Vigintillionth", "10^{−63}", "", "One over a vigintillion.", { s: "The Planck length is roughly 18 vigintillionths of the width of the observable universe." }),
+  E(2, "Ogol-minutia", "10^{−80}", "", "The wiki’s name for 1/10⁸⁰. “-minutia” turns a big number into its reciprocal.", { s: "The chance of picking one particular atom at random out of the whole observable universe." }),
+  E(2, "Googol-minutia", "10^{−100}", "", "One over a googol.", { s: "The chance of guessing a particular 100-digit number on the first try." }),
+  E(2, "Eceton-minutia", "10^{−303}", "", "One over a centillion.", {}),
+  // 3 · One over the giants
+  E(3, "Googolminex", "10^{−10^{100}}", "", "One over a googolplex.", { s: "As a decimal it would need a googol zeros after the point, more than there are atoms in the universe." }),
+  E(3, "Decker-minutia", "1/(10↑↑10)", "", "One over a tower of ten tens."),
+  E(3, "Giggol-minutia", "1/(10↑↑100)", "", "One over a tower of a hundred tens."),
+  E(3, "Voidend", "1/(10↑↑↑10)", "", "One over 10↑↑↑10. The wiki also writes it 1/Fancy K."),
+  E(3, "Gaggol-minutia", "1/(10↑↑↑100)", "", "One over 10↑↑↑100."),
+  E(3, "Boogol-minutia", "1/(10↑^{100}10)", "", "One over a number built with a hundred arrows."),
+  E(3, "Gadevim", "1/g₃", "", "One over the third number in Graham’s sequence."),
+  E(3, "Microrcal", "1/g₁₀₀₀₀₀₀", "", "One over the millionth number in Graham’s sequence."),
+  E(3, "Okojo-ermine", "1/f_{ω^ω}(53)", "", "The wiki’s reciprocal of a value of the fast-growing hierarchy."),
+  E(3, "Infinitesimal", "ε", "", "Greater than zero, yet smaller than every positive number you can write. The end of the line.", { a: "= 1/ω in the surreal numbers", x: "an idea, not a size" }),
+];
+Object.assign(SRC, {
+  "Millionth": ["bipm", "nano"], "Billionth": ["bipm", "nano", "nanoHow"], "Trillionth": ["bipm"], "Quadrillionth": ["bipm", "proton"],
+  "Quintillionth": ["bipm", "nobel"], "Sextillionth": ["bipm", "zepto"], "Septillionth": ["bipm", "codata"], "Octillionth": ["bipm", "codata"],
+  "Nonillionth": ["bipm", "codata"], "Decillionth": ["bipm"], "Planck length (in metres)": ["planck", "proton"],
+  "Vigintillionth": ["planck", "atoms"], "Ogol-minutia": ["atoms"], "Googol-minutia": ["googol"], "Eceton-minutia": ["names"],
+  "Googolminex": ["googol"], "Decker-minutia": ["up"], "Giggol-minutia": ["up"], "Voidend": ["up"], "Gaggol-minutia": ["up"],
+  "Boogol-minutia": ["up", "bowers"], "Gadevim": ["graham"], "Microrcal": ["graham"], "Okojo-ermine": ["fgh"], "Infinitesimal": ["surreal", "surrealA"],
+  "Ten-thousandth": ["nano"],
+});
+Object.assign(DEF, {
+  "One whole": ["1 is the whole thing: a pie, a metre, a day.", "A number between 0 and 1 is a part of that whole."],
+  "Three quarters": ["3/4 means 3 of 4 equal parts.", "As a decimal: 3 ÷ 4 = 0.75."],
+  "Half": ["1/2 = 1 ÷ 2 = 0.5.", "Two halves make a whole."],
+  "Third": ["1/3 = 1 ÷ 3 = 0.333…: a repeating decimal whose 3s never stop.", "Three thirds make a whole."],
+  "Quarter": ["1/4 = 1 ÷ 4 = 0.25."],
+  "Fifth": ["1/5 = 1 ÷ 5 = 0.2."],
+  "Tenth": ["1/10 = 0.1 = 10^{−1}.", "Each place to the right of the decimal point is ÷10: tenths, hundredths, thousandths…"],
+  "Hundredth": ["1/100 = 0.01 = 10^{−2}.", "“Percent” means per hundred."],
+  "Thousandth": ["1/1,000 = 0.001 = 10^{−3}.", "The metric prefix milli- means a thousandth."],
+  "Ten-thousandth": ["10^{−4} = 0.0001: three zeros after the point, then a 1."],
+  "Millionth": ["10^{−6} = 1 ÷ 1,000,000.", "The metric prefix micro- (µ) means 10^{−6}."],
+  "Billionth": ["10^{−9} = 1 ÷ 1,000,000,000 (short scale).", "The prefix nano- (n) means 10^{−9}."],
+  "Trillionth": ["10^{−12}: the prefix pico- (p)."],
+  "Quadrillionth": ["10^{−15}: the prefix femto- (f)."],
+  "Quintillionth": ["10^{−18}: the prefix atto- (a)."],
+  "Sextillionth": ["10^{−21}: the prefix zepto- (z)."],
+  "Septillionth": ["10^{−24}: the prefix yocto- (y)."],
+  "Octillionth": ["10^{−27}: the prefix ronto- (r), adopted in 2022 with ronna-, quetta- and quecto-."],
+  "Nonillionth": ["10^{−30}: the prefix quecto- (q), adopted in 2022."],
+  "Decillionth": ["10^{−33}: no metric prefix covers it. Quecto- is the smallest."],
+  "Planck length (in metres)": ["The Planck length is √(ħG/c³) ≈ 1.616 × 10^{−35} m.", "It is made from only three constants: the reduced Planck constant ħ, Newton’s gravitational constant G and the speed of light c.", "It is commonly taken as the scale where gravity and quantum physics must be combined."],
+  "Vigintillionth": ["10^{−63} = 1 ÷ 10^{63}: one over a vigintillion (n = 20, so 10^{3n+3})."],
+  "Ogol-minutia": ["1/10^{80}.", "The wiki’s “-minutia” names turn a big number into its reciprocal. 10^{80} is about the number of atoms in the observable universe."],
+  "Googol-minutia": ["1/googol = 10^{−100}.", "As a decimal: a point, 99 zeros, then a 1."],
+  "Eceton-minutia": ["1/10^{303}: one over a centillion."],
+  "Googolminex": ["1/googolplex = 10^{−10^{100}}.", "As a decimal: a point, then a googol minus one zeros, then a 1."],
+  "Decker-minutia": ["1 ÷ (10↑↑10): one over a tower of ten tens."],
+  "Giggol-minutia": ["1 ÷ (10↑↑100): one over a tower of a hundred tens."],
+  "Voidend": ["1 ÷ (10↑↑↑10), which the wiki also writes 1/Fancy K."],
+  "Gaggol-minutia": ["1 ÷ (10↑↑↑100)."],
+  "Boogol-minutia": ["1 ÷ (10↑^{100}10): one over a number with a hundred arrows."],
+  "Gadevim": ["1 ÷ g₃, one over the third number in Graham’s sequence (g₁ = 3↑↑↑↑3, g₂ = 3↑^{g₁}3, g₃ = 3↑^{g₂}3)."],
+  "Microrcal": ["1 ÷ g₁₀₀₀₀₀₀: one over the millionth number in Graham’s sequence."],
+  "Okojo-ermine": ["The wiki gives this as about 1 ÷ f_{ω^ω}(53), a value of the fast-growing hierarchy.", "I could not find it defined outside the wiki."],
+  "Infinitesimal": ["An infinitesimal is greater than 0 but smaller than every positive real number.", "In Conway’s surreal numbers, ε = 1/ω is smaller than 1/2, 1/3, 1/4, … for every whole number.", "The real numbers contain none; the surreals do."],
+});
+const MAG_SMALL = {
+  "One whole": { lg: 0 }, "Three quarters": { lg: 0.125 }, "Half": { lg: 0.301 }, "Third": { lg: 0.477 }, "Quarter": { lg: 0.602 }, "Fifth": { lg: 0.699 },
+  "Tenth": { lg: 1 }, "Hundredth": { lg: 2 }, "Thousandth": { lg: 3 }, "Ten-thousandth": { lg: 4 }, "Millionth": { lg: 6 }, "Billionth": { lg: 9 },
+  "Trillionth": { lg: 12 }, "Quadrillionth": { lg: 15 }, "Quintillionth": { lg: 18 }, "Sextillionth": { lg: 21 }, "Septillionth": { lg: 24 },
+  "Octillionth": { lg: 27 }, "Nonillionth": { lg: 30 }, "Decillionth": { lg: 33 }, "Planck length (in metres)": { lg: 34.79 }, "Vigintillionth": { lg: 63 },
+  "Ogol-minutia": { lg: 80 }, "Googol-minutia": { lg: 100 }, "Eceton-minutia": { lg: 303 }, "Googolminex": { t: [2, 100] },
+  "Decker-minutia": { t: [9, 10] }, "Giggol-minutia": { t: [99, 10] },
+};
+{
+  const last = Math.max(...SMALL.filter(e => MAG_SMALL[e.n]).map(e => scaledPos(MAG_SMALL[e.n])));
+  let k = 0;
+  SMALL.forEach(e => {
+    e.mag = MAG_SMALL[e.n]; e.id = slug(e.n);
+    if (e.mag) e.pos = scaledPos(e.mag); else { e.ord = true; e.pos = last + 40 + k * 35; k++; }
+  });
+}
+ENTRIES.forEach(e => { e.mag = MAG[e.n]; });
+
+// ── a list of cards for the current settings ────────────────────
+const roundSig = (n, d) => +n.toPrecision(d);
+function ratioText(d, sym) {
+  const r = Math.pow(10, d);
+  if (d >= 0.9 && Math.abs(d - Math.round(d)) < 0.015) { const k = Math.round(d); return sym + (k <= 9 ? Math.pow(10, k).toLocaleString("en-US") : "10" + supNum(k)); }
+  if (r < 100) return sym + roundSig(r, 2);
+  if (d < 6) return "about " + sym + roundSig(r, 2).toLocaleString("en-US");
+  const e = Math.floor(d);
+  return `about ${sym}${roundSig(Math.pow(10, d - e), 2)} × 10${supNum(e)}`;
+}
+function buildList(entries, chapters, egg, small) {
+  const kept = entries.filter(e => egg || !e.egg).map((e, i) => ({ ...e, i }));
+  kept.forEach((e, i) => {
+    const p = kept[i - 1];
+    e.jump = p && p.mag && e.mag && p.mag.lg !== undefined && e.mag.lg !== undefined && e.mag.lg <= 400 ? ratioText(e.mag.lg - p.mag.lg, small ? "÷" : "×") : e.j;
+  });
+  const chStart = chapters.map((_, c) => kept.findIndex(e => e.c === c));
+  const chEnd = chapters.map((_, c) => kept.map(e => e.c).lastIndexOf(c));
+  const lastScaled = Math.max(...kept.filter(e => !e.ord).map(e => e.pos));
+  return { entries: kept, ch: chapters, chStart, chEnd, N: kept.length, lastScaled, small };
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  § 4  THE LINE
+//  One row.  The view glides to each card: it zooms so the previous
+//  and next numbers stay in sight, and the vertical line marks the
+//  current one.  In "even" mode every number gets an equal step and
+//  the whole list is shown, with the line moving instead.
+//  L is the current list of cards: the big journey or the small one.
+// ═══════════════════════════════════════════════════════════════
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const posOf = (e, even) => (even ? e.i : e.pos);
+const SUPD = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+const supNum = n => String(n).split("").map(d => SUPD[d]).join("");
+
+function viewFor(i, even, L) {
+  if (even) return { c: (L.N - 1) / 2, w: L.N / 2 + 1 };
+  const e = L.entries[i];
+  const a = i > 0 ? e.pos - L.entries[i - 1].pos : 0, b = i < L.N - 1 ? L.entries[i + 1].pos - e.pos : 0;
+  return { c: e.pos, w: clamp(Math.max(a, b) * 2.4, 5, 700) };
+}
+function zoneCaption(c, even, L) {
+  if (even) return "evenly spaced: one step per number, not to scale";
+  if (L.small) {
+    if (c <= 100.5) return "to scale: each step is ÷10 (one more zero after the point)";
+    if (c <= P12) return "to scale: one over a tower; each level is one more “10 to the power of”";
+    if (c <= L.lastScaled + 1) return "to scale: one over a tower, squeezed (logarithmic)";
+    return "from here on, sizes cannot be compared: spaced by order only";
+  }
+  if (c <= 100.5) return "to scale: each step along the line is ×10 (one more digit)";
+  if (c <= P12) return "to scale: each tower level is one more “10 to the power of”";
+  if (c <= L.lastScaled + 1) return "to scale: the height of the tower, squeezed (logarithmic)";
+  return "from here on, sizes cannot be compared: spaced by order only";
+}
+
+function SlideLine({ L, idx, even, onGo }) {
+  const box = useRef(null), drag = useRef(null), curView = useRef(null), goal = useRef(null);
+  goal.current = viewFor(idx, even, L);
+  if (!curView.current) curView.current = goal.current;
+  const [view, setView] = useState(curView.current);
+  const [width, setWidth] = useState(800);
+  const [hover, setHover] = useState(null);
+
+  useEffect(() => {
+    const ro = new ResizeObserver(([en]) => setWidth(en.contentRect.width));
+    ro.observe(box.current);
+    return () => ro.disconnect();
+  }, []);
+
+  // glide toward the goal view (position and zoom both ease in log space)
+  useEffect(() => {
+    let raf, last = performance.now();
+    const step = now => {
+      raf = requestAnimationFrame(step);
+      const dt = Math.min(50, now - last); last = now;
+      if (drag.current && drag.current.moved) return;
+      const c = curView.current, g = goal.current, k = 1 - Math.exp(-dt / 140);
+      const lw = Math.log(c.w) + (Math.log(g.w) - Math.log(c.w)) * k;
+      const nc = c.c + (g.c - c.c) * k;
+      const done = Math.abs(g.c - nc) < 1e-3 * g.w && Math.abs(lw - Math.log(g.w)) < 1e-3;
+      const next = done ? g : { c: nc, w: Math.exp(lw) };
+      if (next.c !== c.c || next.w !== c.w) { curView.current = next; setView(next); }
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const X = p => 500 + ((p - view.c) / view.w) * 470;                 // viewBox x
+  const pxPerUnit = (width / 1000) * 470 / view.w;
+  const posAtClientX = cx => {
+    const r = box.current.getBoundingClientRect();
+    return view.c + (((cx - r.left) / r.width) * 1000 - 500) / 470 * view.w;
+  };
+  const nearest = p => {
+    let best = 0, bd = Infinity;
+    L.entries.forEach((e, i) => { const d = Math.abs(posOf(e, even) - p); if (d < bd) { bd = d; best = i; } });
+    return best;
+  };
+
+  const down = ev => {
+    box.current.setPointerCapture(ev.pointerId);
+    drag.current = { x: ev.clientX, c: curView.current.c, w: curView.current.w, moved: false };
+  };
+  const move = ev => {
+    const p = posAtClientX(ev.clientX);
+    setHover(nearest(p));
+    const d = drag.current;
+    if (!d) return;
+    if (!d.moved && Math.abs(ev.clientX - d.x) < 4) return;
+    d.moved = true;
+    if (even) { onGo(nearest(p)); return; }
+    const ppu = (width / 1000) * 470 / d.w;
+    const c = d.c - (ev.clientX - d.x) / ppu;
+    curView.current = { c, w: d.w }; setView(curView.current);
+    onGo(nearest(c));
+  };
+  const up = ev => {
+    const d = drag.current; drag.current = null;
+    if (d && !d.moved) {                                                   // a click: pick the nearest tick
+      const i = nearest(posAtClientX(ev.clientX));
+      if (Math.abs(X(posOf(L.entries[i], even)) - ((ev.clientX - box.current.getBoundingClientRect().left) / width) * 1000) < 22) onGo(i);
+    }
+  };
+
+  // labels for the current number and its neighbours, kept from overlapping
+  const labels = [];
+  const taken = [];
+  [0, -1, 1, -2, 2].forEach(off => {
+    const i = idx + off;
+    if (i < 0 || i >= L.N) return;
+    const e = L.entries[i], px = (X(posOf(e, even)) / 1000) * width;
+    if (px < 30 || px > width - 30) return;
+    const text = e.n.length > 22 ? e.n.slice(0, 21) + "…" : e.n, w = text.length * 6.3 + 12;
+    if (taken.some(([a, b]) => px - w / 2 < b && px + w / 2 > a)) return;
+    taken.push([px - w / 2, px + w / 2]);
+    labels.push({ i, px, text, on: off === 0 });
+  });
+
+  // axis: powers of ten in the first zone, tower levels in the second
+  const axis = [];
+  if (!even) {
+    const lo = view.c - view.w, hi = view.c + view.w, neg = L.small ? "⁻" : "";
+    if (lo < 100) {
+      const raw = 56 / pxPerUnit, step = [1, 2, 5, 10, 20, 50].find(s => s >= raw) || 50;
+      for (let k = Math.max(0, Math.ceil(lo / step) * step); k <= Math.min(100, hi); k += step) axis.push([k, k === 0 ? "1" : "10" + neg + supNum(k)]);
+    }
+    if (hi > P_TOWER && lo < P12) {
+      for (let s = 3; s <= 12; s++) { const p = P_TOWER + (s - S_GOOGOL) * W_TOWER; if (p >= lo && p <= hi) axis.push([p, L.small ? `1/10↑↑${s}` : (s === 3 ? "10¹⁰¹⁰" : `10↑↑${s}`)]); }
+    }
+  }
+  const cur = L.entries[idx];
+
+  return (
+    <div ref={box} style={{ position: "relative", height: 104, touchAction: "none", cursor: even ? "pointer" : "grab", userSelect: "none" }}
+         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={() => setHover(null)}>
+      {even && L.ch.map((c, k) => {
+        const x = (X((L.chStart[k] + L.chEnd[k]) / 2) / 1000) * width;
+        return <div key={k} style={{ position: "absolute", top: 0, left: x, transform: "translateX(-50%)", fontSize: 10, whiteSpace: "nowrap",
+                                     color: idx >= L.chStart[k] && idx <= L.chEnd[k] ? T.outline : "#4b5d73", pointerEvents: "none" }}>{width < 560 ? k + 1 : c.short}</div>;
+      })}
+      {labels.map(l => (
+        <div key={l.i} style={{ position: "absolute", top: even ? 18 : 6, left: l.px, transform: "translateX(-50%)", fontSize: 11, whiteSpace: "nowrap",
+                                color: l.on ? T.outline : "#6b7e96", fontWeight: l.on ? 600 : 400, pointerEvents: "none" }}>{l.text}</div>
+      ))}
+      <svg viewBox="0 0 1000 40" preserveAspectRatio="none" style={{ position: "absolute", left: 0, top: 38, width: "100%", height: 40 }}>
+        {even && L.ch.map((c, k) => {
+          const x0 = X(L.chStart[k] - 0.5), x1 = X(L.chEnd[k] + 0.5);
+          return <rect key={k} x={x0} y={0} width={x1 - x0} height={40} fill={k % 2 ? "#0e1828" : "#101c30"} />;
+        })}
+        <line x1={0} x2={1000} y1={20} y2={20} stroke="#1e2d3d" vectorEffect="non-scaling-stroke" />
+        {L.entries.map((e, i) => {
+          const x = X(posOf(e, even));
+          if (x < -10 || x > 1010) return null;
+          return <line key={e.id} x1={x} x2={x} y1={even ? 15 : (i === idx ? 10 : 14)} y2={even ? 25 : (i === idx ? 30 : 26)} stroke={i <= idx ? "#4b6a94" : "#2b3d55"} vectorEffect="non-scaling-stroke" />;
+        })}
+        <line x1={X(posOf(cur, even))} x2={X(posOf(cur, even))} y1={2} y2={38} stroke={T.accent} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+      </svg>
+      {axis.map(([p, text], k) => (
+        <div key={k} style={{ position: "absolute", top: 80, left: `${X(p) / 10}%`, transform: "translateX(-50%)", fontSize: 9.5, color: "#4b5d73", whiteSpace: "nowrap", pointerEvents: "none" }}>{text}</div>
+      ))}
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, textAlign: "center", fontSize: 10, color: "#4b5d73", pointerEvents: "none" }}>{zoneCaption(view.c, even, L)}</div>
+      {hover !== null && hover !== idx && !drag.current && L.entries[hover] && (
+        <div style={{ position: "absolute", top: 24, left: `${X(posOf(L.entries[hover], even)) / 10}%`, transform: "translate(-50%,-100%)",
+                      background: "#0e1828", border: "1px solid #1e2d3d", borderRadius: 6, padding: "2px 8px", fontSize: 10, color: "#cbd5e1",
+                      whiteSpace: "nowrap", pointerEvents: "none", zIndex: 5 }}>{L.entries[hover].n}</div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  § 5  SETTINGS  (bottom-right button: toggles and the wiki footer)
+// ═══════════════════════════════════════════════════════════════
+function Switch({ on, onClick, title, text }) {
+  return (
+    <button onClick={onClick} style={{ display: "flex", alignItems: "flex-start", gap: 10, width: "100%", background: "transparent", border: "none",
+                                       color: "#cbd5e1", cursor: "pointer", textAlign: "left", padding: "8px 0", fontSize: 12, fontFamily: "inherit" }}>
+      <span style={{ width: 30, height: 16, borderRadius: 8, position: "relative", flexShrink: 0, marginTop: 2, background: on ? T.cell : "#1e293b", transition: "background .2s" }}>
+        <span style={{ position: "absolute", top: 2, left: on ? 16 : 2, width: 12, height: 12, borderRadius: "50%", background: "#fff", transition: "left .2s" }} />
+      </span>
+      <span>{title}<span style={{ display: "block", fontSize: 10, color: "#64748b", marginTop: 3, lineHeight: 1.5 }}>{text}</span></span>
+    </button>
+  );
+}
+
+function Settings({ open, setOpen, even, setEven, egg, setEgg, small, setSmall }) {
+  return (
+    <>
+      {open && <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 40 }} />}
+      {open && (
+        <div style={{ position: "fixed", right: 16, bottom: 72, zIndex: 50, width: "min(360px, calc(100vw - 32px))", maxHeight: "calc(100vh - 100px)", overflowY: "auto",
+                      background: "#0e1828", border: `1px solid ${T.a(62, 0.25)}`, borderRadius: 14, padding: "12px 14px", boxShadow: "0 12px 40px rgba(0,0,0,.6)" }}>
+          <div style={{ fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#4b5d73", marginBottom: 2 }}>Settings</div>
+          <Switch on={even} onClick={() => setEven(!even)} title="Space the numbers evenly"
+                  text="Off (default): the line is to scale, and slides to where each number really sits. On: every number gets an equal step." />
+          <Switch on={egg} onClick={() => setEgg(!egg)} title="🥚 Hidden egg: numbers from around the world"
+                  text="Adds the lakh, crore and other names used in India and Japan, and the long-scale meanings of billion and trillion." />
+          <Switch on={small} onClick={() => setSmall(!small)} title="🔬 Look at small things"
+                  text="Switches the journey to the numbers between 0 and 1: fractions, tenths, the tiniest things physics measures, and beyond." />
+          <div style={{ borderTop: "1px solid #16233a", marginTop: 8, paddingTop: 10, fontSize: 10, color: "#64748b", lineHeight: 1.7 }}>
+            <span style={{ display: "block", fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#4b5d73", marginBottom: 4 }}>About these numbers</span>
+            Names, values and order follow the Googology Wiki’s “List of numbers”,
+            {" "}<a href="https://googology.miraheze.org/wiki/List_of_numbers" target="_blank" rel="noopener" style={{ color: "#8aa0bd" }}>googology.miraheze.org/wiki/List_of_numbers</a>,
+            a selection of the notable entries from a far longer list. The small numbers come from its smallest class, the numbers between 0 and 1.
+            Definitions, dates and comparisons are checked against the outside sources listed on each card; basic numbers show none.
+            Where I could only find a number on the wiki, the card says so. Names are conventions (“billion” and “trillion” differ between countries), and the wiki flags some entries as ill-defined.
+            Comparisons use rounded, commonly cited estimates.
+          </div>
+        </div>
+      )}
+      <button className="btn" onClick={() => setOpen(!open)} title="Settings" style={{
+        position: "fixed", right: 16, bottom: 16, zIndex: 60, width: 44, height: 44, borderRadius: "50%", fontSize: 19, padding: 0,
+        background: open ? T.cell : "#0e1828", color: open ? "#fff" : T.outline, border: `1px solid ${T.a(62, 0.35)}`, boxShadow: "0 4px 18px rgba(0,0,0,.5)" }}>⚙</button>
+    </>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  § 6  APP
+// ═══════════════════════════════════════════════════════════════
+const ONE_LINE = { display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
+const findById = id => {
+  const b = ENTRIES.find(e => e.id === id), s = SMALL.find(e => e.id === id);
+  return b ? { small: false, egg: !!b.egg } : s ? { small: true, egg: false } : null;
+};
+const initial = () => {
+  const id = location.hash.slice(1), hit = findById(id);
+  return { id: hit ? id : ENTRIES[0].id, small: hit ? hit.small : false, egg: hit ? hit.egg : false };
+};
+
+function App() {
+  const [init] = useState(initial);
+  const [id, setId] = useState(init.id);
+  const [small, setSmallState] = useState(init.small);
+  const [egg, setEgg] = useState(init.egg);
+  const [playing, setPlaying] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [even, setEvenState] = useState(() => { try { return localStorage.getItem("nl-even") === "1"; } catch (_) { return false; } });
+  const setEven = v => { setEvenState(v); try { localStorage.setItem("nl-even", v ? "1" : "0"); } catch (_) { /* private mode */ } };
+
+  const L = useMemo(() => small ? buildList(SMALL, CH_SMALL, false, true) : buildList(ENTRIES, CH, egg, false), [small, egg]);
+  const found = L.entries.findIndex(x => x.id === id);
+  const idx = found >= 0 ? found : 0;
+  const e = L.entries[idx], next = L.entries[idx + 1], ch = L.ch[e.c];
+  const srcs = (SRC[e.n] || []).map(k => LINKS[k]);
+  const steps = (DEF[e.n] || []).filter(st => egg || !st.startsWith("§egg:")).map(st => st.replace(/^§egg:/, ""));
+  const basic = e.c === 0 && !e.egg;                                   // plain numbers need no sources
+
+  const go = i => { setId(L.entries[clamp(i, 0, L.N - 1)].id); };
+  const goStop = i => { setPlaying(false); go(i); };
+  const prevChapter = () => goStop(idx > L.chStart[e.c] ? L.chStart[e.c] : Math.max(0, L.chStart[Math.max(0, e.c - 1)]));
+  const nextChapter = () => goStop(e.c < L.ch.length - 1 ? L.chStart[e.c + 1] : L.N - 1);
+  const setSmall = v => { setSmallState(v); setPlaying(false); setId(v ? SMALL[0].id : ENTRIES[0].id); };
+
+  useEffect(() => { try { history.replaceState(null, "", "#" + e.id); } catch (_) { /* file:// */ } }, [e.id]);
+  useEffect(() => {
+    const onHash = () => { const h = findById(location.hash.slice(1)); if (!h) return; setSmallState(h.small); if (h.egg) setEgg(true); setId(location.hash.slice(1)); };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  useEffect(() => {
+    if (!playing) return;
+    const t = setInterval(() => setId(cur => {
+      const i = L.entries.findIndex(x => x.id === cur);
+      if (i >= L.N - 1) { setPlaying(false); return cur; }
+      return L.entries[i + 1].id;
+    }), 2800);
+    return () => clearInterval(t);
+  }, [playing, L]);
+  useEffect(() => {
+    const onKey = ev => {
+      const tag = ev.target.tagName;
+      if (ev.key === "ArrowRight") { ev.preventDefault(); ev.shiftKey ? nextChapter() : goStop(idx + 1); }
+      else if (ev.key === "ArrowLeft") { ev.preventDefault(); ev.shiftKey ? prevChapter() : goStop(idx - 1); }
+      else if (ev.key === " " && tag !== "BUTTON" && tag !== "A") { ev.preventDefault(); goStop(idx + 1); }
+      else if (ev.key === "Home") goStop(0);
+      else if (ev.key === "End") goStop(L.N - 1);
+      else if (ev.key === "p" || ev.key === "P") setPlaying(p => !p);
+      else if (ev.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const len = e.v.replace(/[\^{}]/g, "").length;
+  const fs = len <= 9 ? 52 : len <= 16 ? 40 : len <= 24 ? 30 : 24;
+  const W = "min(880px,100%)";
+  const label = { display: "block", fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: T.outline, marginBottom: 4 };
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#0a1020", color: "#e2e8f0", fontFamily: FONT,
+                  display: "flex", flexDirection: "column", alignItems: "center", padding: "16px 16px 84px" }}>
+      <EdgeArrow page={PAGES[1]} side="left" />
+
+      <div style={{ width: W, display: "flex", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
+        <div style={{ flex: 1, minWidth: 180 }}>
+          <div style={{ fontFamily: DISP, fontSize: "clamp(20px,3.6vw,28px)", color: T.outline }}>{small ? "The Number Line, Up Close" : "The Number Line"}</div>
+          <div style={{ fontSize: 9, color: "#4b5d73", marginTop: 2, letterSpacing: "0.09em", textTransform: "uppercase" }}>
+            {small ? "a walk from one down toward zero" : "a walk up the googology wiki’s list of numbers"}
+          </div>
+        </div>
+        <PageSwitch current={2} />
+      </div>
+
+      {/* chapters */}
+      <div className="chips" style={{ width: W, marginBottom: 6 }}>
+        {L.ch.map((c, k) => (
+          <button key={k} className="btn" onClick={() => goStop(L.chStart[k])} style={{
+            whiteSpace: "nowrap", flexShrink: 0, background: k === e.c ? T.cell : "#0e1828", color: k === e.c ? "#fff" : "#94a3b8",
+            borderColor: k === e.c ? T.outline : "#1e2d3d" }}>{k + 1} · {c.name}</button>
+        ))}
+      </div>
+
+      {/* the line, then the controls: both keep a fixed size so nothing below them shifts the buttons */}
+      <div style={{ width: W }}><SlideLine key={small ? "small" : "big"} L={L} idx={idx} even={even} onGo={goStop} /></div>
+
+      <div style={{ width: W, display: "flex", gap: 6, height: 52, margin: "4px 0 12px" }}>
+        <button className="btn" onClick={prevChapter} disabled={idx === 0} title="skip back a chapter" style={{ width: 46 }}>⟪ …</button>
+        <button className="btn" onClick={() => goStop(idx - 1)} disabled={idx === 0} title="previous number" style={{ width: 40, fontSize: 16 }}>‹</button>
+        {next ? (
+          <a className="next" href={"#" + next.id} onClick={ev => { ev.preventDefault(); goStop(idx + 1); }}
+             style={{ flex: 1, minWidth: 0, height: 52, padding: "0 14px", background: T.a(40, 0.2), border: `1px solid ${T.a(62, 0.35)}`, color: "#e2e8f0" }}>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ ...ONE_LINE, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#64748b" }}>
+                next{next.c !== e.c ? ` · chapter ${next.c + 1}` : ""}
+              </span>
+              <span style={{ ...ONE_LINE, fontSize: 13, color: T.outline, marginTop: 2 }}>
+                {next.n}<span style={{ color: "#94a3b8" }}>{next.jump ? ` · ${next.jump}` : ""}</span>
+              </span>
+            </span>
+            <span style={{ fontSize: 22, color: T.outline }}>→</span>
+          </a>
+        ) : (
+          <a className="next" href={"#" + L.entries[0].id} onClick={ev => { ev.preventDefault(); goStop(0); }}
+             style={{ flex: 1, minWidth: 0, height: 52, padding: "0 14px", background: T.a(40, 0.2), border: `1px solid ${T.a(62, 0.35)}`, color: T.outline, justifyContent: "space-between" }}>
+            <span style={{ ...ONE_LINE, fontSize: 13 }}>End of the list. Start again from {L.entries[0].n}</span><span style={{ fontSize: 20 }}>↺</span>
+          </a>
+        )}
+        <button className="btn" onClick={() => setPlaying(p => !p)} title="play the journey (P)" style={{ width: 40, color: playing ? "#fff" : "#94a3b8", background: playing ? T.cell : "#0e1828" }}>{playing ? "❚❚" : "▶"}</button>
+        <button className="btn" onClick={nextChapter} disabled={idx === L.N - 1} title="skip ahead a chapter" style={{ width: 46 }}>… ⟫</button>
+      </div>
+
+      {/* the card */}
+      <div key={e.id} className="flip" style={{ width: W, background: "#0e1828", border: "1px solid #16233a", borderRadius: 16, padding: "18px 20px 16px" }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 10, color: "#64748b", marginBottom: 6 }}>
+          <span style={{ color: T.outline }}>{ch.name}</span><span>·</span><span>{idx + 1} of {L.N}</span>
+          {e.egg && <><span>·</span><span style={{ color: "#c08a4a" }}>🥚 hidden egg</span></>}
+          {e.x && <><span>·</span><span style={{ color: "#c08a4a" }}>{e.x}</span></>}
+          {e.ord && !even && <><span>·</span><span style={{ color: "#c08a4a" }}>placed by order only</span></>}
+        </div>
+        {e.v !== e.n && <div style={{ fontFamily: DISP, fontSize: 20, color: T.outline }}>{e.n}</div>}
+        <div style={{ fontFamily: DISP, fontSize: fs, color: e.v === e.n ? T.outline : "#f1f5f9", margin: "4px 0 2px", lineHeight: 1.15, overflowWrap: "anywhere" }}><Val s={e.v} /></div>
+        {e.a && <div style={{ fontSize: 13, color: "#94a3b8", marginBottom: 2 }}><Val s={e.a} /></div>}
+        <div style={{ fontSize: 12.5, color: "#a5b4c8", lineHeight: 1.65, marginTop: 10, maxWidth: 680 }}><Val s={e.t} /></div>
+        {egg && e.eg && <div style={{ fontSize: 12, color: "#c9a56a", lineHeight: 1.6, marginTop: 8, maxWidth: 680 }}>🥚 <Val s={e.eg} /></div>}
+
+        {steps.length > 0 && (
+          <div style={{ marginTop: 14, maxWidth: 680 }}>
+            <span style={label}>how it is defined</span>
+            <ol style={{ margin: 0, paddingLeft: 20, fontSize: 12, color: "#b6c3d4", lineHeight: 1.7 }}>
+              {steps.map((st, k) => <li key={k} style={{ marginBottom: 3 }}><Val s={st} /></li>)}
+            </ol>
+          </div>
+        )}
+        {e.s && (
+          <div style={{ marginTop: 14, padding: "8px 12px", borderLeft: `2px solid ${T.outline}`, background: T.a(40, 0.12), borderRadius: "0 8px 8px 0", maxWidth: 680 }}>
+            <span style={{ ...label, marginBottom: 2 }}>to get a feel for it</span>
+            <span style={{ fontSize: 12.5, color: "#cbd5e1", lineHeight: 1.6 }}>{e.s}</span>
+          </div>
+        )}
+        {e.l && <a href={e.l[0]} style={{ display: "inline-block", marginTop: 12, fontSize: 11, color: T.outline, textDecoration: "none", border: `1px solid ${T.a(62, 0.3)}`, borderRadius: 8, padding: "4px 10px" }}>▦ {e.l[1]} →</a>}
+
+        {!basic && (
+          <div style={{ marginTop: 14, fontSize: 10.5, color: "#64748b", lineHeight: 1.8 }}>
+            <span style={{ ...label, color: "#4b5d73", marginBottom: 2 }}>sources</span>
+            {srcs.map(([text, url], k) => (
+              <span key={k}>{k > 0 && " · "}<a href={url} target="_blank" rel="noopener" style={{ color: "#8aa0bd" }}>{text}</a></span>
+            ))}
+            {srcs.length > 0 && " · "}
+            <a href={LINKS.wiki[1]} target="_blank" rel="noopener" style={{ color: "#8aa0bd" }}>{LINKS.wiki[0]}</a>
+            {srcs.length === 0 && <span style={{ display: "block", color: "#7d6a4a" }}>Only the Googology Wiki lists this one; I found no independent source.</span>}
+          </div>
+        )}
+      </div>
+
+      <div style={{ width: W, marginTop: 8, fontSize: 10, color: "#4b5d73", lineHeight: 1.7 }}>
+        {ch.blurb} Drag the line, press → or Space for the next number, Shift + → for the next chapter, P to play.
+      </div>
+
+      <Settings open={open} setOpen={setOpen} even={even} setEven={setEven} egg={egg} setEgg={setEgg} small={small} setSmall={setSmall} />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

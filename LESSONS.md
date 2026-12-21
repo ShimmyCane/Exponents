@@ -32,6 +32,7 @@ Static pages with React and Babel from a CDN: `index.html` (exponent field),
 | 3 | 2026-10-27, 10:19–10:40 | #6, #7 | One page switch for all pages; rebuilt the number line as a guided journey after the first version took many clicks and led nowhere. | 4 | 4 | 3 |
 | 4 | 2026-10-27, 10:40–11:11 | #8, #9 | Slowed the early pace, added real-world scale, a to-scale sliding line, and sourced definitions after research. | 5 | 5 | 5 |
 | 5 | 2026-10-27, 11:11 onward | #10 | Bottom-right settings, hidden-egg regional names, a small-numbers journey, hidden sources on basic numbers, this file. | 4 | 3 | 2 |
+| 6 | 2026-12-21 | none yet (restructure) | House-style restructure: start screen, powers page split out, one settings drawer per page (shared kit), archive as V1, research files, Q&A record. | 4 | 4 | 3 |
 
 ### Lessons, heaviest first
 
@@ -65,6 +66,18 @@ Static pages with React and Babel from a CDN: `index.html` (exponent field),
 
 **Weight 3 to 4**
 
+- **Check what a page loads from outside before reading a broken screenshot.** (Batch 6, weight 3)
+  The CDN for React and Babel was refused by the sandbox, so every React page looked empty. Fetching the
+  same versions from the package registry and routing the CDN URLs to them in the test fixed it,
+  without changing the pages. *Apply:* when a page is blank in a test, check the network first.
+- **Kit's `:root` variables must be set after kit.css.** (Batch 6, weight 3)
+  kit.css sets defaults on `:root`, and a later stylesheet wins, so the page's own values were
+  overridden. A second `<style>` after the kit link carries the page colours. *Apply:* put page
+  overrides after the shared stylesheet, not before it.
+- **Give a separate React root its own host node inside a drawer section.** (Batch 6, weight 3)
+  Rendering into the section element would replace its heading. Each settings panel gets a `div`
+  inside the section. *Apply:* when mounting a React root into shared DOM, mount into a child.
+
 - **When the purpose changes, rewrite rather than patch.** (Batch 3 ↻ 4, weight 4)
   The first number line stepped through 17 points one at a time. The journey rebuild (a
   next-number link on every card, chapters, skip buttons, autoplay) worked because it started
@@ -77,6 +90,10 @@ Static pages with React and Babel from a CDN: `index.html` (exponent field),
   manageable, and let a new mode reuse everything.
 
 **Weight 1 to 2**
+
+- **Light drawer over dark pages keeps the shared kit readable.** (Batch 6, weight 2)
+  The kit's buttons have white backgrounds, so dark text on them is the one that breaks.
+  Choose the drawer colours first, then check the buttons in a screenshot.
 
 - **Design modes as views over one list.** (Batch 5, 2)
   The small-numbers mode reuses the whole engine: a number's place on the line comes from its
@@ -99,7 +116,7 @@ Static pages with React and Babel from a CDN: `index.html` (exponent field),
 | Lesson | First seen | Seen again | Weight |
 |---|---|---|---|
 | Verify facts and numbers before writing them; compute what you can. | Batch 4 | Batch 5 (checked the SI prefixes and examples first) | 5 |
-| Test in a real browser at desktop and phone width, with the page's libraries available locally. | Batch 1 | Batches 2–5 | 5 |
+| Test in a real browser at desktop and phone width, with the page's libraries available locally. | Batch 1 | Batches 2–6 | 5 |
 | Say plainly what you could not check, on the page and to the person. | Batch 4 | Batch 5 | 5 |
 | Fixed place for the repeated action; variable content below it. | Batch 3 | Batches 4, 5 | 5 |
 | State your reading of an ambiguous request before building it. | Batch 3 | Batch 4 | 4 |
