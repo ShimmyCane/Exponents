@@ -7,12 +7,11 @@
   <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Serif+Display&display=swap" rel="stylesheet">
   <style>
-    html, body { margin: 0; background: #0a1020; }
+    html, body { margin: 0; background: var(--card); }
     * { box-sizing: border-box; }
     button { font-family: inherit; }
-    .btn { cursor: pointer; border: 1px solid #1e2d3d; background: #0e1828; color: #94a3b8; border-radius: 8px;
+    .btn { cursor: pointer; border: 3px solid var(--ink); background: var(--card); color: var(--ink); border-radius: 4px;
            font-size: 11px; padding: 6px 10px; transition: filter .15s, background .15s; }
     .btn:hover:not(:disabled) { filter: brightness(1.35); }
     .btn:disabled { opacity: .35; cursor: default; }
@@ -20,25 +19,38 @@
     .chips::-webkit-scrollbar { display: none; }
     .flip { animation: flip .4s cubic-bezier(.2,.7,.2,1) both; }
     @keyframes flip { from { opacity: 0; transform: perspective(700px) rotateX(-10deg) translateY(6px); } to { opacity: 1; transform: none; } }
-    .next { display: flex; align-items: center; gap: 14px; text-decoration: none; border-radius: 12px; padding: 12px 16px;
+    .next { display: flex; align-items: center; gap: 14px; text-decoration: none; border-radius: 4px; padding: 12px 16px;
             transition: filter .15s, transform .15s; }
     .next:hover { filter: brightness(1.2); transform: translateX(2px); }
     .edge-arrow:hover { filter: brightness(1.35); }
     @media (max-width: 1060px) { .edge-arrow { display: none !important; } }
     sup { line-height: 0; }
+    .set-list { display: flex; flex-direction: column; gap: 6px; }
+    .set-row { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 6px 8px; border: 3px solid var(--kit-line);
+               border-radius: 4px; background: var(--card); color: var(--kit-ink); font: inherit; text-align: left; cursor: pointer; }
+    .set-row small { display: block; font-size: 13px; color: var(--ink); margin-top: 2px; line-height: 1.45; }
+    .set-dot { width: 30px; height: 16px; border-radius: 4px; background: var(--card); position: relative; flex-shrink: 0; margin-top: 4px; }
+    .set-dot::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 4px; background: var(--card); transition: left .2s; }
+    .set-dot.on { background: var(--kit-accent); }
+    .set-dot.on::after { left: 16px; }
+    .set-row:focus-visible, a:focus-visible { outline: 3px solid var(--kit-accent); outline-offset: 2px; }
+    .set-note { font-size: 14px; line-height: 1.5; color: var(--ink); margin: 8px 0 0; }
   </style>
+  <link rel="stylesheet" href="css/kit.css" />
+  <link rel="stylesheet" href="css/look.css" />
 </head>
 <body>
 <div id="root"></div>
 <script type="text/babel">
 const { useState, useEffect, useRef, useMemo } = React;
 
-const FONT = "'DM Mono', monospace";
-const DISP = "'DM Serif Display', serif";
+const FONT = "'Arial Narrow', Arial, sans-serif";
+const DISP = "Impact, 'Arial Narrow', 'Arial Black', sans-serif";
 const HUE = 213;
+// Flat look: colours are CSS variables (css/look.css). T.a is only used for hairline borders, so it is ink.
 const T = {
-  accent: `hsl(${HUE},75%,62%)`, outline: `hsl(${HUE},80%,72%)`, cell: `hsl(${HUE},65%,48%)`,
-  a: (l, a) => `hsla(${HUE},75%,${l}%,${a})`,
+  accent: "var(--navy)", outline: "var(--ink)", cell: "var(--accent)",
+  a: () => "var(--ink)",
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -66,19 +78,19 @@ const ENTRIES = [
   // 0 · Counting
   E(0, "One", "1", "", "Where every number starts. Everything on this page is made from it by adding, multiplying or raising to powers.", { s: "One person, one breath, one step." }),
   E(0, "Ten", "10", "×10", "The base of our number system: ten fingers, ten digits.", { s: "Ten fingers on two hands." }),
-  E(0, "Hundred", "100", "×10", "Ten tens, or 10^{2}. You can still hold this in your head.", { s: "A century is a hundred years.", l: ["index.html?base=10&exp=2", "see 10² as a field of cells"] }),
-  E(0, "Thousand", "1,000", "×10", "The wiki also lists it as Killion. From here, the short scale gives a new name to every ×1,000.", { s: "A thousand steps is about a ten-minute walk.", l: ["index.html?base=10&exp=3", "see 10³ as a field of cells"] }),
+  E(0, "Hundred", "100", "×10", "Ten tens, or 10^{2}. You can still hold this in your head.", { s: "A century is a hundred years.", l: ["powers.html?base=10&exp=2", "see 10² as a field of cells"] }),
+  E(0, "Thousand", "1,000", "×10", "The wiki also lists it as Killion. From here, the short scale gives a new name to every ×1,000.", { s: "A thousand steps is about a ten-minute walk.", l: ["powers.html?base=10&exp=3", "see 10³ as a field of cells"] }),
   E(0, "Myriad", "10,000", "×10", "The Greek word for ten thousand. East Asian languages still count in units of it.", { egg: true, s: "The popular 10,000-steps-a-day goal is about 8 kilometres of walking." }),
   E(0, "Lakh", "100,000", "×10", "The Indian numbering system has a word for this. Ten million is a crore.", { egg: true, s: "A person has roughly 100,000 hairs on their head." }),
-  E(0, "Million", "1,000,000", "×10", "A thousand thousands. The wiki’s second class starts here.", { s: "A million seconds is about 11.6 days.", l: ["index.html?base=10&exp=6", "see 10⁶ as a field of cells"] }),
+  E(0, "Million", "1,000,000", "×10", "A thousand thousands. The wiki’s second class starts here.", { s: "A million seconds is about 11.6 days.", l: ["powers.html?base=10&exp=6", "see 10⁶ as a field of cells"] }),
   E(0, "Crore", "10,000,000", "×10", "Ten million, in the Indian system. The wiki also calls it Pipsqueak.", { egg: true, s: "Ten million seconds is about 116 days, nearly four months." }),
   E(0, "Hundred million", "100,000,000", "×10", "The wiki calls it Myllion. Nine digits are still all you need.", { s: "A hundred million seconds is about 3.2 years." }),
   // 1 · Names: the short scale, one name per ×1,000
-  E(1, "Billion", "10^{9}", "×10", "In the short scale, which Americans and most English speakers use.", { eg: "In the long scale (continental Europe, older British usage) a billion is 10¹², and 10⁹ is called a milliard.", a: "1,000,000,000", s: "A billion seconds is about 31.7 years. The Earth has about 8 billion people.", l: ["index.html?base=10&exp=9", "see 10⁹ as a field of cells"] }),
+  E(1, "Billion", "10^{9}", "×10", "In the short scale, which Americans and most English speakers use.", { eg: "In the long scale (continental Europe, older British usage) a billion is 10¹², and 10⁹ is called a milliard.", a: "1,000,000,000", s: "A billion seconds is about 31.7 years. The Earth has about 8 billion people.", l: ["powers.html?base=10&exp=9", "see 10⁹ as a field of cells"] }),
   E(1, "Kharab", "10^{11}", "", "In the traditional Indian system: a hundred arab. (An arab, 10⁹, is a short-scale billion.)", { egg: true, a: "100,000,000,000" }),
   E(1, "Trillion", "10^{12}", "×1,000", "A thousand billions.", { eg: "In the long scale a trillion is 10¹⁸.", a: "1,000,000,000,000", s: "A trillion seconds is about 31,700 years, back to the age of the oldest cave art. Light travels about 9.5 trillion kilometres in a year." }),
   E(1, "Neel", "10^{13}", "", "A hundred kharab in the traditional Indian system. Also spelled nil.", { egg: true }),
-  E(1, "Quadrillion", "10^{15}", "×1,000", "A thousand trillions.", { s: "A quadrillion seconds is about 31.7 million years. Ants on Earth are estimated at around 20 quadrillion.", l: ["index.html?base=10&exp=15", "see 10¹⁵ as a field of cells"] }),
+  E(1, "Quadrillion", "10^{15}", "×1,000", "A thousand trillions.", { s: "A quadrillion seconds is about 31.7 million years. Ants on Earth are estimated at around 20 quadrillion.", l: ["powers.html?base=10&exp=15", "see 10¹⁵ as a field of cells"] }),
   E(1, "Padma", "10^{15}", "", "A hundred neel: the same size as a quadrillion.", { egg: true }),
   E(1, "Shankh", "10^{17}", "", "A hundred padma.", { egg: true }),
   E(1, "Quintillion", "10^{18}", "×1,000", "A quintillion seconds is about 31.7 billion years: more than twice the age of the universe.", { s: "The Milky Way is about a quintillion kilometres across, roughly 100,000 light-years." }),
@@ -193,18 +205,19 @@ const Val = ({ s }) => <>{renderVal(parseVal(s))}</>;
 //  § 3  PAGE SWITCH + EDGE ARROWS (shared with the other pages)
 // ═══════════════════════════════════════════════════════════════
 const PAGES = [
-  { href: "index.html", label: "Exponents" },
+  { href: "powers.html", label: "Exponents" },
   { href: "uparrow.html", label: "Up-arrows" },
   { href: "numberline.html", label: "Number line" },
 ];
 function PageSwitch({ current }) {
   return (
-    <nav style={{ display: "inline-flex", border: `1px solid ${T.a(62, 0.3)}`, borderRadius: 8, overflow: "hidden", fontFamily: FONT, fontSize: 11, flexShrink: 0 }}>
+    <nav style={{ display: "inline-flex", flexWrap: "wrap", maxWidth: "100%", boxShadow: "4px 4px 0 var(--ink)", border: `3px solid ${T.a(62, 0.3)}`, borderRadius: 4, overflow: "hidden", fontFamily: FONT, fontSize: 11, flexShrink: 0 }}>
+      <a href="index.html" style={{ padding: "5px 10px", textDecoration: "none", whiteSpace: "nowrap", color: "var(--ink)" }}>⌂ Start</a>
       {PAGES.map((p, i) => (
         <a key={p.href} href={p.href} style={{
           padding: "5px 10px", textDecoration: "none", whiteSpace: "nowrap",
-          background: i === current ? T.outline : "transparent",
-          color: i === current ? "#0a1020" : "#94a3b8", fontWeight: i === current ? 600 : 400,
+          background: i === current ? T.cell : "transparent",
+          color: i === current ? "var(--ink)" : "var(--ink)", fontWeight: i === current ? 600 : 400,
         }}>{p.label}</a>
       ))}
     </nav>
@@ -217,8 +230,8 @@ function EdgeArrow({ page, side }) {
       display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textDecoration: "none",
       fontFamily: FONT, fontSize: 10, color: T.outline,
     }}>
-      <span style={{ width: 46, height: 46, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
-                     fontSize: 22, border: `2px solid ${T.outline}`, background: "rgba(10,16,32,.85)" }}>{side === "left" ? "‹" : "›"}</span>
+      <span style={{ width: 46, height: 46, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center",
+                     fontSize: 22, boxShadow: "4px 4px 0 var(--ink)", border: `3px solid ${T.outline}`, background: "var(--card)" }}>{side === "left" ? "‹" : "›"}</span>
       <span>{page.label}</span>
     </a>
   );
@@ -759,32 +772,32 @@ function SlideLine({ L, idx, even, onGo }) {
       {even && L.ch.map((c, k) => {
         const x = (X((L.chStart[k] + L.chEnd[k]) / 2) / 1000) * width;
         return <div key={k} style={{ position: "absolute", top: 0, left: x, transform: "translateX(-50%)", fontSize: 10, whiteSpace: "nowrap",
-                                     color: idx >= L.chStart[k] && idx <= L.chEnd[k] ? T.outline : "#4b5d73", pointerEvents: "none" }}>{width < 560 ? k + 1 : c.short}</div>;
+                                     color: idx >= L.chStart[k] && idx <= L.chEnd[k] ? T.outline : "var(--ink)", pointerEvents: "none" }}>{width < 560 ? k + 1 : c.short}</div>;
       })}
       {labels.map(l => (
         <div key={l.i} style={{ position: "absolute", top: even ? 18 : 6, left: l.px, transform: "translateX(-50%)", fontSize: 11, whiteSpace: "nowrap",
-                                color: l.on ? T.outline : "#6b7e96", fontWeight: l.on ? 600 : 400, pointerEvents: "none" }}>{l.text}</div>
+                                color: l.on ? T.outline : "var(--ink)", fontWeight: l.on ? 600 : 400, pointerEvents: "none" }}>{l.text}</div>
       ))}
       <svg viewBox="0 0 1000 40" preserveAspectRatio="none" style={{ position: "absolute", left: 0, top: 38, width: "100%", height: 40 }}>
         {even && L.ch.map((c, k) => {
           const x0 = X(L.chStart[k] - 0.5), x1 = X(L.chEnd[k] + 0.5);
-          return <rect key={k} x={x0} y={0} width={x1 - x0} height={40} fill={k % 2 ? "#0e1828" : "#101c30"} />;
+          return <rect key={k} x={x0} y={0} width={x1 - x0} height={40} fill={k % 2 ? "var(--card)" : "var(--card)"} />;
         })}
-        <line x1={0} x2={1000} y1={20} y2={20} stroke="#1e2d3d" vectorEffect="non-scaling-stroke" />
+        <line x1={0} x2={1000} y1={20} y2={20} stroke="var(--ink)" vectorEffect="non-scaling-stroke" />
         {L.entries.map((e, i) => {
           const x = X(posOf(e, even));
           if (x < -10 || x > 1010) return null;
-          return <line key={e.id} x1={x} x2={x} y1={even ? 15 : (i === idx ? 10 : 14)} y2={even ? 25 : (i === idx ? 30 : 26)} stroke={i <= idx ? "#4b6a94" : "#2b3d55"} vectorEffect="non-scaling-stroke" />;
+          return <line key={e.id} x1={x} x2={x} y1={even ? 15 : (i === idx ? 10 : 14)} y2={even ? 25 : (i === idx ? 30 : 26)} stroke={i <= idx ? "var(--ink)" : "var(--ink)"} vectorEffect="non-scaling-stroke" />;
         })}
         <line x1={X(posOf(cur, even))} x2={X(posOf(cur, even))} y1={2} y2={38} stroke={T.accent} strokeWidth={2} vectorEffect="non-scaling-stroke" />
       </svg>
       {axis.map(([p, text], k) => (
-        <div key={k} style={{ position: "absolute", top: 80, left: `${X(p) / 10}%`, transform: "translateX(-50%)", fontSize: 9.5, color: "#4b5d73", whiteSpace: "nowrap", pointerEvents: "none" }}>{text}</div>
+        <div key={k} style={{ position: "absolute", top: 80, left: `${X(p) / 10}%`, transform: "translateX(-50%)", fontSize: 9.5, color: "var(--ink)", whiteSpace: "nowrap", pointerEvents: "none" }}>{text}</div>
       ))}
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, textAlign: "center", fontSize: 10, color: "#4b5d73", pointerEvents: "none" }}>{zoneCaption(view.c, even, L)}</div>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, textAlign: "center", fontSize: 10, color: "var(--ink)", pointerEvents: "none" }}>{zoneCaption(view.c, even, L)}</div>
       {hover !== null && hover !== idx && !drag.current && L.entries[hover] && (
         <div style={{ position: "absolute", top: 24, left: `${X(posOf(L.entries[hover], even)) / 10}%`, transform: "translate(-50%,-100%)",
-                      background: "#0e1828", border: "1px solid #1e2d3d", borderRadius: 6, padding: "2px 8px", fontSize: 10, color: "#cbd5e1",
+                      background: "var(--card)", boxShadow: "4px 4px 0 var(--ink)", border: "3px solid var(--ink)", borderRadius: 4, padding: "2px 8px", fontSize: 10, color: "var(--ink)",
                       whiteSpace: "nowrap", pointerEvents: "none", zIndex: 5 }}>{L.entries[hover].n}</div>
       )}
     </div>
@@ -794,47 +807,42 @@ function SlideLine({ L, idx, even, onGo }) {
 // ═══════════════════════════════════════════════════════════════
 //  § 5  SETTINGS  (bottom-right button: toggles and the wiki footer)
 // ═══════════════════════════════════════════════════════════════
-function Switch({ on, onClick, title, text }) {
+function SetRow({ on, onClick, title, text }) {
   return (
-    <button onClick={onClick} style={{ display: "flex", alignItems: "flex-start", gap: 10, width: "100%", background: "transparent", border: "none",
-                                       color: "#cbd5e1", cursor: "pointer", textAlign: "left", padding: "8px 0", fontSize: 12, fontFamily: "inherit" }}>
-      <span style={{ width: 30, height: 16, borderRadius: 8, position: "relative", flexShrink: 0, marginTop: 2, background: on ? T.cell : "#1e293b", transition: "background .2s" }}>
-        <span style={{ position: "absolute", top: 2, left: on ? 16 : 2, width: 12, height: 12, borderRadius: "50%", background: "#fff", transition: "left .2s" }} />
-      </span>
-      <span>{title}<span style={{ display: "block", fontSize: 10, color: "#64748b", marginTop: 3, lineHeight: 1.5 }}>{text}</span></span>
+    <button className="set-row" aria-pressed={on} onClick={onClick}>
+      <span className={"set-dot" + (on ? " on" : "")} aria-hidden="true" />
+      <span>{title}<small>{text}</small></span>
     </button>
   );
 }
-
-function Settings({ open, setOpen, even, setEven, egg, setEgg, small, setSmall }) {
+// The settings live in the Kit drawer; App publishes its state and setters on window.
+function SettingsBody() {
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const f = () => redraw(x => x + 1);
+    window.addEventListener("nl-settings", f);
+    f();
+    return () => window.removeEventListener("nl-settings", f);
+  }, []);
+  const S = window.nlSettings;
+  if (!S) return null;
   return (
-    <>
-      {open && <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 40 }} />}
-      {open && (
-        <div style={{ position: "fixed", right: 16, bottom: 72, zIndex: 50, width: "min(360px, calc(100vw - 32px))", maxHeight: "calc(100vh - 100px)", overflowY: "auto",
-                      background: "#0e1828", border: `1px solid ${T.a(62, 0.25)}`, borderRadius: 14, padding: "12px 14px", boxShadow: "0 12px 40px rgba(0,0,0,.6)" }}>
-          <div style={{ fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#4b5d73", marginBottom: 2 }}>Settings</div>
-          <Switch on={even} onClick={() => setEven(!even)} title="Space the numbers evenly"
-                  text="Off (default): the line is to scale, and slides to where each number really sits. On: every number gets an equal step." />
-          <Switch on={egg} onClick={() => setEgg(!egg)} title="🥚 Hidden egg: numbers from around the world"
-                  text="Adds the lakh, crore and other names used in India and Japan, and the long-scale meanings of billion and trillion." />
-          <Switch on={small} onClick={() => setSmall(!small)} title="🔬 Look at small things"
-                  text="Switches the journey to the numbers between 0 and 1: fractions, tenths, the tiniest things physics measures, and beyond." />
-          <div style={{ borderTop: "1px solid #16233a", marginTop: 8, paddingTop: 10, fontSize: 10, color: "#64748b", lineHeight: 1.7 }}>
-            <span style={{ display: "block", fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#4b5d73", marginBottom: 4 }}>About these numbers</span>
-            Names, values and order follow the Googology Wiki’s “List of numbers”,
-            {" "}<a href="https://googology.miraheze.org/wiki/List_of_numbers" target="_blank" rel="noopener" style={{ color: "#8aa0bd" }}>googology.miraheze.org/wiki/List_of_numbers</a>,
-            a selection of the notable entries from a far longer list. The small numbers come from its smallest class, the numbers between 0 and 1.
-            Definitions, dates and comparisons are checked against the outside sources listed on each card; basic numbers show none.
-            Where I could only find a number on the wiki, the card says so. Names are conventions (“billion” and “trillion” differ between countries), and the wiki flags some entries as ill-defined.
-            Comparisons use rounded, commonly cited estimates.
-          </div>
-        </div>
-      )}
-      <button className="btn" onClick={() => setOpen(!open)} title="Settings" style={{
-        position: "fixed", right: 16, bottom: 16, zIndex: 60, width: 44, height: 44, borderRadius: "50%", fontSize: 19, padding: 0,
-        background: open ? T.cell : "#0e1828", color: open ? "#fff" : T.outline, border: `1px solid ${T.a(62, 0.35)}`, boxShadow: "0 4px 18px rgba(0,0,0,.5)" }}>⚙</button>
-    </>
+    <div className="set-list">
+      <SetRow on={S.even} onClick={() => S.setEven(!S.even)} title="Space the numbers evenly"
+              text="Off (default): the line is to scale, and slides to where each number really sits. On: every number gets an equal step." />
+      <SetRow on={S.egg} onClick={() => S.setEgg(!S.egg)} title="🥚 Hidden egg: numbers from around the world"
+              text="Adds the lakh, crore and other names used in India and Japan, and the long-scale meanings of billion and trillion." />
+      <SetRow on={S.small} onClick={() => S.setSmall(!S.small)} title="🔬 Look at small things"
+              text="Switches the journey to the numbers between 0 and 1: fractions, tenths, the tiniest things physics measures, and beyond." />
+      <p className="set-note">
+        About these numbers: names, values and order follow the Googology Wiki’s “List of numbers”,
+        {" "}<a href="https://googology.miraheze.org/wiki/List_of_numbers" target="_blank" rel="noopener">googology.miraheze.org/wiki/List_of_numbers</a>,
+        a selection of the notable entries from a far longer list. The small numbers come from its smallest class, the numbers between 0 and 1.
+        Definitions, dates and comparisons are checked against the outside sources listed on each card; basic numbers show none.
+        Where I could only find a number on the wiki, the card says so. Names are conventions (“billion” and “trillion” differ between countries), and the wiki flags some entries as ill-defined.
+        Comparisons use rounded, commonly cited estimates.
+      </p>
+    </div>
   );
 }
 
@@ -857,7 +865,6 @@ function App() {
   const [small, setSmallState] = useState(init.small);
   const [egg, setEgg] = useState(init.egg);
   const [playing, setPlaying] = useState(false);
-  const [open, setOpen] = useState(false);
   const [even, setEvenState] = useState(() => { try { return localStorage.getItem("nl-even") === "1"; } catch (_) { return false; } });
   const setEven = v => { setEvenState(v); try { localStorage.setItem("nl-even", v ? "1" : "0"); } catch (_) { /* private mode */ } };
 
@@ -876,6 +883,11 @@ function App() {
   const setSmall = v => { setSmallState(v); setPlaying(false); setId(v ? SMALL[0].id : ENTRIES[0].id); };
 
   useEffect(() => { try { history.replaceState(null, "", "#" + e.id); } catch (_) { /* file:// */ } }, [e.id]);
+  useEffect(() => { if (window.Kit) Kit.setContext("Number line: " + e.n); }, [e.id]);
+  useEffect(() => {
+    window.nlSettings = { even, setEven, egg, setEgg, small, setSmall };
+    window.dispatchEvent(new Event("nl-settings"));
+  });
   useEffect(() => {
     const onHash = () => { const h = findById(location.hash.slice(1)); if (!h) return; setSmallState(h.small); if (h.egg) setEgg(true); setId(location.hash.slice(1)); };
     window.addEventListener("hashchange", onHash);
@@ -899,7 +911,6 @@ function App() {
       else if (ev.key === "Home") goStop(0);
       else if (ev.key === "End") goStop(L.N - 1);
       else if (ev.key === "p" || ev.key === "P") setPlaying(p => !p);
-      else if (ev.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -911,14 +922,14 @@ function App() {
   const label = { display: "block", fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: T.outline, marginBottom: 4 };
 
   return (
-    <div style={{ minHeight: "100vh", background: "#0a1020", color: "#e2e8f0", fontFamily: FONT,
+    <div style={{ minHeight: "100vh", background: "transparent", color: "var(--ink)", fontFamily: FONT,
                   display: "flex", flexDirection: "column", alignItems: "center", padding: "16px 16px 84px" }}>
       <EdgeArrow page={PAGES[1]} side="left" />
 
       <div style={{ width: W, display: "flex", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
         <div style={{ flex: 1, minWidth: 180 }}>
           <div style={{ fontFamily: DISP, fontSize: "clamp(20px,3.6vw,28px)", color: T.outline }}>{small ? "The Number Line, Up Close" : "The Number Line"}</div>
-          <div style={{ fontSize: 9, color: "#4b5d73", marginTop: 2, letterSpacing: "0.09em", textTransform: "uppercase" }}>
+          <div style={{ fontSize: 9, color: "var(--ink)", marginTop: 2, letterSpacing: "0.09em", textTransform: "uppercase" }}>
             {small ? "a walk from one down toward zero" : "a walk up the googology wiki’s list of numbers"}
           </div>
         </div>
@@ -929,8 +940,8 @@ function App() {
       <div className="chips" style={{ width: W, marginBottom: 6 }}>
         {L.ch.map((c, k) => (
           <button key={k} className="btn" onClick={() => goStop(L.chStart[k])} style={{
-            whiteSpace: "nowrap", flexShrink: 0, background: k === e.c ? T.cell : "#0e1828", color: k === e.c ? "#fff" : "#94a3b8",
-            borderColor: k === e.c ? T.outline : "#1e2d3d" }}>{k + 1} · {c.name}</button>
+            whiteSpace: "nowrap", flexShrink: 0, background: k === e.c ? T.cell : "var(--card)", color: k === e.c ? "var(--ink)" : "var(--ink)",
+            borderColor: k === e.c ? T.outline : "var(--ink)" }}>{k + 1} · {c.name}</button>
         ))}
       </div>
 
@@ -942,80 +953,105 @@ function App() {
         <button className="btn" onClick={() => goStop(idx - 1)} disabled={idx === 0} title="previous number" style={{ width: 40, fontSize: 16 }}>‹</button>
         {next ? (
           <a className="next" href={"#" + next.id} onClick={ev => { ev.preventDefault(); goStop(idx + 1); }}
-             style={{ flex: 1, minWidth: 0, height: 52, padding: "0 14px", background: T.a(40, 0.2), border: `1px solid ${T.a(62, 0.35)}`, color: "#e2e8f0" }}>
+             style={{ flex: 1, minWidth: 0, height: 52, padding: "0 14px", background: "var(--card)", boxShadow: "4px 4px 0 var(--ink)", border: `3px solid ${T.a(62, 0.35)}`, color: "var(--ink)" }}>
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ ...ONE_LINE, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#64748b" }}>
+              <span style={{ ...ONE_LINE, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--ink)" }}>
                 next{next.c !== e.c ? ` · chapter ${next.c + 1}` : ""}
               </span>
               <span style={{ ...ONE_LINE, fontSize: 13, color: T.outline, marginTop: 2 }}>
-                {next.n}<span style={{ color: "#94a3b8" }}>{next.jump ? ` · ${next.jump}` : ""}</span>
+                {next.n}<span style={{ color: "var(--ink)" }}>{next.jump ? ` · ${next.jump}` : ""}</span>
               </span>
             </span>
             <span style={{ fontSize: 22, color: T.outline }}>→</span>
           </a>
         ) : (
           <a className="next" href={"#" + L.entries[0].id} onClick={ev => { ev.preventDefault(); goStop(0); }}
-             style={{ flex: 1, minWidth: 0, height: 52, padding: "0 14px", background: T.a(40, 0.2), border: `1px solid ${T.a(62, 0.35)}`, color: T.outline, justifyContent: "space-between" }}>
+             style={{ flex: 1, minWidth: 0, height: 52, padding: "0 14px", background: "var(--card)", boxShadow: "4px 4px 0 var(--ink)", border: `3px solid ${T.a(62, 0.35)}`, color: T.outline, justifyContent: "space-between" }}>
             <span style={{ ...ONE_LINE, fontSize: 13 }}>End of the list. Start again from {L.entries[0].n}</span><span style={{ fontSize: 20 }}>↺</span>
           </a>
         )}
-        <button className="btn" onClick={() => setPlaying(p => !p)} title="play the journey (P)" style={{ width: 40, color: playing ? "#fff" : "#94a3b8", background: playing ? T.cell : "#0e1828" }}>{playing ? "❚❚" : "▶"}</button>
+        <button className="btn" onClick={() => setPlaying(p => !p)} title="play the journey (P)" style={{ width: 40, color: playing ? "var(--ink)" : "var(--ink)", background: playing ? T.cell : "var(--card)" }}>{playing ? "❚❚" : "▶"}</button>
         <button className="btn" onClick={nextChapter} disabled={idx === L.N - 1} title="skip ahead a chapter" style={{ width: 46 }}>… ⟫</button>
       </div>
 
       {/* the card */}
-      <div key={e.id} className="flip" style={{ width: W, background: "#0e1828", border: "1px solid #16233a", borderRadius: 16, padding: "18px 20px 16px" }}>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 10, color: "#64748b", marginBottom: 6 }}>
+      <div key={e.id} className="flip" style={{ width: W, background: "var(--card)", boxShadow: "4px 4px 0 var(--ink)", border: "3px solid var(--ink)", borderRadius: 4, padding: "18px 20px 16px" }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 10, color: "var(--ink)", marginBottom: 6 }}>
           <span style={{ color: T.outline }}>{ch.name}</span><span>·</span><span>{idx + 1} of {L.N}</span>
-          {e.egg && <><span>·</span><span style={{ color: "#c08a4a" }}>🥚 hidden egg</span></>}
-          {e.x && <><span>·</span><span style={{ color: "#c08a4a" }}>{e.x}</span></>}
-          {e.ord && !even && <><span>·</span><span style={{ color: "#c08a4a" }}>placed by order only</span></>}
+          {e.egg && <><span>·</span><span style={{ color: "var(--ink)" }}>🥚 hidden egg</span></>}
+          {e.x && <><span>·</span><span style={{ color: "var(--ink)" }}>{e.x}</span></>}
+          {e.ord && !even && <><span>·</span><span style={{ color: "var(--ink)" }}>placed by order only</span></>}
         </div>
         {e.v !== e.n && <div style={{ fontFamily: DISP, fontSize: 20, color: T.outline }}>{e.n}</div>}
-        <div style={{ fontFamily: DISP, fontSize: fs, color: e.v === e.n ? T.outline : "#f1f5f9", margin: "4px 0 2px", lineHeight: 1.15, overflowWrap: "anywhere" }}><Val s={e.v} /></div>
-        {e.a && <div style={{ fontSize: 13, color: "#94a3b8", marginBottom: 2 }}><Val s={e.a} /></div>}
-        <div style={{ fontSize: 12.5, color: "#a5b4c8", lineHeight: 1.65, marginTop: 10, maxWidth: 680 }}><Val s={e.t} /></div>
-        {egg && e.eg && <div style={{ fontSize: 12, color: "#c9a56a", lineHeight: 1.6, marginTop: 8, maxWidth: 680 }}>🥚 <Val s={e.eg} /></div>}
+        <div style={{ fontFamily: DISP, fontSize: fs, color: e.v === e.n ? T.outline : "var(--ink)", margin: "4px 0 2px", lineHeight: 1.15, overflowWrap: "anywhere" }}><Val s={e.v} /></div>
+        {e.a && <div style={{ fontSize: 13, color: "var(--ink)", marginBottom: 2 }}><Val s={e.a} /></div>}
+        <div style={{ fontSize: 12.5, color: "var(--ink)", lineHeight: 1.65, marginTop: 10, maxWidth: 680 }}><Val s={e.t} /></div>
+        {egg && e.eg && <div style={{ fontSize: 12, color: "var(--ink)", lineHeight: 1.6, marginTop: 8, maxWidth: 680 }}>🥚 <Val s={e.eg} /></div>}
 
         {steps.length > 0 && (
           <div style={{ marginTop: 14, maxWidth: 680 }}>
             <span style={label}>how it is defined</span>
-            <ol style={{ margin: 0, paddingLeft: 20, fontSize: 12, color: "#b6c3d4", lineHeight: 1.7 }}>
+            <ol style={{ margin: 0, paddingLeft: 20, fontSize: 12, color: "var(--ink)", lineHeight: 1.7 }}>
               {steps.map((st, k) => <li key={k} style={{ marginBottom: 3 }}><Val s={st} /></li>)}
             </ol>
           </div>
         )}
         {e.s && (
-          <div style={{ marginTop: 14, padding: "8px 12px", borderLeft: `2px solid ${T.outline}`, background: T.a(40, 0.12), borderRadius: "0 8px 8px 0", maxWidth: 680 }}>
+          <div style={{ marginTop: 14, padding: "8px 12px", borderLeft: `3px solid ${T.outline}`, background: "var(--card)", borderRadius: "0 4px 4px 0", maxWidth: 680 }}>
             <span style={{ ...label, marginBottom: 2 }}>to get a feel for it</span>
-            <span style={{ fontSize: 12.5, color: "#cbd5e1", lineHeight: 1.6 }}>{e.s}</span>
+            <span style={{ fontSize: 12.5, color: "var(--ink)", lineHeight: 1.6 }}>{e.s}</span>
           </div>
         )}
-        {e.l && <a href={e.l[0]} style={{ display: "inline-block", marginTop: 12, fontSize: 11, color: T.outline, textDecoration: "none", border: `1px solid ${T.a(62, 0.3)}`, borderRadius: 8, padding: "4px 10px" }}>▦ {e.l[1]} →</a>}
+        {e.l && <a href={e.l[0]} style={{ display: "inline-block", marginTop: 12, fontSize: 11, color: T.outline, textDecoration: "none", boxShadow: "4px 4px 0 var(--ink)", border: `3px solid ${T.a(62, 0.3)}`, borderRadius: 4, padding: "4px 10px" }}>▦ {e.l[1]} →</a>}
 
         {!basic && (
-          <div style={{ marginTop: 14, fontSize: 10.5, color: "#64748b", lineHeight: 1.8 }}>
-            <span style={{ ...label, color: "#4b5d73", marginBottom: 2 }}>sources</span>
+          <div style={{ marginTop: 14, fontSize: 10.5, color: "var(--ink)", lineHeight: 1.8 }}>
+            <span style={{ ...label, color: "var(--ink)", marginBottom: 2 }}>sources</span>
             {srcs.map(([text, url], k) => (
-              <span key={k}>{k > 0 && " · "}<a href={url} target="_blank" rel="noopener" style={{ color: "#8aa0bd" }}>{text}</a></span>
+              <span key={k}>{k > 0 && " · "}<a href={url} target="_blank" rel="noopener" style={{ color: "var(--ink)" }}>{text}</a></span>
             ))}
             {srcs.length > 0 && " · "}
-            <a href={LINKS.wiki[1]} target="_blank" rel="noopener" style={{ color: "#8aa0bd" }}>{LINKS.wiki[0]}</a>
-            {srcs.length === 0 && <span style={{ display: "block", color: "#7d6a4a" }}>Only the Googology Wiki lists this one; I found no independent source.</span>}
+            <a href={LINKS.wiki[1]} target="_blank" rel="noopener" style={{ color: "var(--ink)" }}>{LINKS.wiki[0]}</a>
+            {srcs.length === 0 && <span style={{ display: "block", color: "var(--ink)" }}>Only the Googology Wiki lists this one; I found no independent source.</span>}
           </div>
         )}
       </div>
 
-      <div style={{ width: W, marginTop: 8, fontSize: 10, color: "#4b5d73", lineHeight: 1.7 }}>
+      <div style={{ width: W, marginTop: 8, fontSize: 10, color: "var(--ink)", lineHeight: 1.7 }}>
         {ch.blurb} Drag the line, press → or Space for the next number, Shift + → for the next chapter, P to play.
       </div>
 
-      <Settings open={open} setOpen={setOpen} even={even} setEven={setEven} egg={egg} setEgg={setEgg} small={small} setSmall={setSmall} />
     </div>
   );
 }
 
+if (window.Kit) Kit.addSection("Settings", box => {
+  const host = document.createElement("div");
+  box.appendChild(host);
+  ReactDOM.createRoot(host).render(<SettingsBody />);
+});
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+<script src="js/kit.js"></script>
+<script>
+  Kit.init({
+    site: "Exponents", version: "2.0.0", date: "2026-12-21", key: "exponents",
+    log: [
+      { version: "2.0.0", date: "2026-12-21", changes: [
+        "Restructured to the shared house style: one ⚙ settings drawer on every page.",
+        "New start screen (index.html) with three large choices.",
+        "The exponent field moved to powers.html; its settings are in the drawer.",
+        "Up-arrow and number-line pages got the same drawer, with notes and this log.",
+        "Plainer words on the start screen and the powers page header.",
+        "Previous site kept in Archive/V1." ] },
+      { version: "1.0", date: "2026-10-27", changes: [
+        "Exponent field: zoomable, with a step animation (PRs 1 and 2).",
+        "Up-arrow towers page (PRs 1 and 2).",
+        "Number line: first version, then the guided journey, to-scale line and sourced definitions (PRs 3 to 9).",
+        "Settings button on the number line, hidden regional names, small numbers (PR 10).",
+        "Version numbers were not used before 2.0.0; this entry covers PRs 1 to 10." ] }
+    ]
+  });
 </script>
 </body>
 </html>

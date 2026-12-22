@@ -7,15 +7,14 @@
   <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Serif+Display&display=swap" rel="stylesheet">
   <style>
-    html, body { margin: 0; background: #0a1020; }
+    html, body { margin: 0; background: var(--card); }
     * { box-sizing: border-box; }
     .bt { cursor: pointer; border: none; transition: all .18s; }
     .bt:hover { filter: brightness(1.25); }
     .nav-btn:hover:not(:disabled) { filter: brightness(1.3); transform: scale(1.08); }
     .nav-btn:active:not(:disabled) { transform: scale(0.92); }
-    .tool { cursor: pointer; border-radius: 8px; font-family: 'DM Mono', monospace; font-size: 11px; text-decoration: none;
+    .tool { cursor: pointer; border-radius: 4px; font-family: "Arial Narrow", Arial, sans-serif; font-size: 11px; text-decoration: none;
             height: 30px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; background: transparent; }
     .tool:hover { filter: brightness(1.35); }
 
@@ -34,7 +33,19 @@
     .series:hover { filter: brightness(1.3); }
     .edge-arrow:hover { filter: brightness(1.35); }
     @media (max-width: 1060px) { .edge-arrow { display: none !important; } }
+    .set-list { display: flex; flex-direction: column; gap: 6px; }
+    .set-row { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 6px 8px; border: 3px solid var(--kit-line);
+               border-radius: 4px; background: var(--card); color: var(--kit-ink); font: inherit; text-align: left; cursor: pointer; }
+    .set-row small { display: block; font-size: 13px; color: var(--ink); margin-top: 2px; line-height: 1.45; }
+    .set-dot { width: 30px; height: 16px; border-radius: 4px; background: var(--card); position: relative; flex-shrink: 0; margin-top: 4px; }
+    .set-dot::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 4px; background: var(--card); transition: left .2s; }
+    .set-dot.on { background: var(--kit-accent); }
+    .set-dot.on::after { left: 16px; }
+    .set-row:focus-visible, a:focus-visible { outline: 3px solid var(--kit-accent); outline-offset: 2px; }
+    .set-note { font-size: 14px; line-height: 1.5; color: var(--ink); margin: 8px 0 0; }
   </style>
+  <link rel="stylesheet" href="css/kit.css" />
+  <link rel="stylesheet" href="css/look.css" />
 </head>
 <body>
 <div id="root"></div>
@@ -52,18 +63,18 @@ const CFG = {
   SL_MAX: 12,                        // right edge of the super-log ruler
   RULER_W: 2000,                     // px width; the ruler scrolls sideways
   BASE_HUES: [0, 0, 213, 159, 265, 25, 340, 50, 185, 300],
-  EXP_MAX_DIGITS: 15, EXP_CAP: 40,   // mirrors index.html, for deep links
+  EXP_MAX_DIGITS: 15, EXP_CAP: 40,   // mirrors powers.html, for deep links
 };
-const FONT = "'DM Mono', monospace";
-const DISP = "'DM Serif Display', serif";
+const FONT = "'Arial Narrow', Arial, sans-serif";
+const DISP = "Impact, 'Arial Narrow', 'Arial Black', sans-serif";
 const expMax = b => Math.min(CFG.EXP_CAP, Math.floor(CFG.EXP_MAX_DIGITS / Math.log10(b) + 1e-9));
 
+// Flat look: colours are CSS variables (css/look.css). One of blue, yellow or red per base.
 function makeTheme(base) {
-  const hue = CFG.BASE_HUES[base] ?? (base * 37) % 360;
-  const H = (s, l, a = 1) => `hsla(${hue},${s}%,${l}%,${a})`;
+  const cell = ["var(--accent)", "var(--accent2)", "var(--accent3)"][(base + 1) % 3];
   return {
-    accent: H(75, 62), bg: H(40, 5), cell: H(65, 48), outline: H(80, 72),
-    a: (s, l, a) => H(s, l, a),
+    accent: "var(--navy)", bg: "var(--card)", cell, outline: "var(--ink)",
+    a: () => "var(--ink)",
   };
 }
 
@@ -185,7 +196,7 @@ function Rep({ r, exact, big }) {
   }
   return (
     <span>10<sup className="p">10<sup className="p">⋰<sup className="p">{fmtReal(r.v)}</sup></sup></sup>
-      <span style={{ fontSize: big ? "0.45em" : "0.85em", color: "#64748b", marginLeft: 8 }}>({fmt(r.h)} tens)</span>
+      <span style={{ fontSize: big ? "0.45em" : "0.85em", color: "var(--ink)", marginLeft: 8 }}>({fmt(r.h)} tens)</span>
     </span>
   );
 }
@@ -267,8 +278,7 @@ function Tower({ a, levels, more, theme, height }) {
               transform: `translate(${p.x}px, ${-p.y}px) scale(${p.sc})`,
               fontFamily: DISP, fontSize: F, lineHeight: 1,
               color: hot ? theme.accent : theme.outline,
-              textShadow: hot ? `0 0 26px ${theme.a(75, 62, 0.55)}` : "none",
-            }}><span>{glyph}</span></div>
+              }}><span>{glyph}</span></div>
           );
         })}
         {more && (
@@ -291,11 +301,11 @@ function Ruler({ steps, theme }) {
   const cur = steps[steps.length - 1], curSl = slRep(cur.rep);
   return (
     <svg width={W} height={150} style={{ display: "block" }}>
-      <line x1={40} x2={W - 40} y1={70} y2={70} stroke="#1e2d3d" strokeWidth={2} />
+      <line x1={40} x2={W - 40} y1={70} y2={70} stroke="var(--ink)" strokeWidth={2} />
       {Array.from({ length: Math.floor(CFG.SL_MAX) + 1 }, (_, t) => (
         <g key={t}>
-          <line x1={X(t)} x2={X(t)} y1={62} y2={78} stroke="#33475e" strokeWidth={1.5} />
-          <text x={X(t)} y={92} textAnchor="middle" fill="#4b5d73" fontSize={11} fontFamily={FONT}>
+          <line x1={X(t)} x2={X(t)} y1={62} y2={78} stroke="var(--ink)" strokeWidth={1.5} />
+          <text x={X(t)} y={92} textAnchor="middle" fill="var(--card)" fontSize={11} fontFamily={FONT}>
             {t === 0 ? "1" : t === 1 ? "10" : t === 2 ? "10¹⁰" : `10↑↑${t}`}
           </text>
         </g>
@@ -304,8 +314,8 @@ function Ruler({ steps, theme }) {
         const row = rows[i % 3], y = 46 - row * 15;
         return (
           <g key={l.name}>
-            <line x1={X(l.sl)} x2={X(l.sl)} y1={y + 3} y2={68} stroke="#26364a" strokeWidth={1} />
-            <text x={X(l.sl)} y={y} textAnchor="middle" fill="#64748b" fontSize={10} fontFamily={FONT}>{l.name}</text>
+            <line x1={X(l.sl)} x2={X(l.sl)} y1={y + 3} y2={68} stroke="var(--ink)" strokeWidth={1} />
+            <text x={X(l.sl)} y={y} textAnchor="middle" fill="var(--card)" fontSize={10} fontFamily={FONT}>{l.name}</text>
           </g>
         );
       })}
@@ -326,7 +336,7 @@ function Ruler({ steps, theme }) {
           {curSl > CFG.SL_MAX ? "→ off the ruler" : "you are here"}
         </text>
       </g>
-      <text x={30} y={142} fill="#33475e" fontSize={10} fontFamily={FONT}>
+      <text x={30} y={142} fill="var(--card)" fontSize={10} fontFamily={FONT}>
         super-log scale · every tick is one more “10 to the power of” · scroll sideways →¹
       </text>
     </svg>
@@ -337,10 +347,10 @@ function Ruler({ steps, theme }) {
 const BEYOND = ["Graham's number", "TREE(3)", "SSCG(3)", "Rayo's number"];
 function RulerFooter() {
   return (
-    <div style={{ marginTop: 10, fontFamily: FONT, fontSize: 10, color: "#4b5d73", lineHeight: 1.6 }}>
-      <span style={{ color: "#64748b" }}>Beyond the right edge →</span> {BEYOND.join(" · ")}
-      <div style={{ marginTop: 6, color: "#334155" }}>
-        ¹ Extremes follow the Googology Wiki’s “List of numbers”, <a href="https://googology.miraheze.org/wiki/List_of_numbers" target="_blank" rel="noopener" style={{ color: "#64748b" }}>googology.miraheze.org/wiki/List_of_numbers</a>.
+    <div style={{ marginTop: 10, fontFamily: FONT, fontSize: 10, color: "var(--ink)", lineHeight: 1.6 }}>
+      <span style={{ color: "var(--ink)" }}>Beyond the right edge →</span> {BEYOND.join(" · ")}
+      <div style={{ marginTop: 6, color: "var(--ink)" }}>
+        ¹ Extremes follow the Googology Wiki’s “List of numbers”, <a href="https://googology.miraheze.org/wiki/List_of_numbers" target="_blank" rel="noopener" style={{ color: "var(--ink)" }}>googology.miraheze.org/wiki/List_of_numbers</a>.
         Exact values for the beyond group are not representable on this ruler.
       </div>
     </div>
@@ -353,24 +363,25 @@ function RulerFooter() {
 //  (wide screens), and a "next" card at the bottom of the page.
 // ═══════════════════════════════════════════════════════════════
 const SERIES = [
-  { href: "index.html",   label: "Exponents",   tag: "bⁿ" },
+  { href: "powers.html",   label: "Exponents",   tag: "bⁿ" },
   { href: "uparrow.html", label: "Up-arrows",   tag: "a↑↑n" },
   { href: "numberline.html", label: "Number line", tag: "you are here" },
 ];
 
 const PAGES = [
-  { href: "index.html", label: "Exponents" },
+  { href: "powers.html", label: "Exponents" },
   { href: "uparrow.html", label: "Up-arrows" },
   { href: "numberline.html", label: "Number line" },
 ];
 function PageSwitch({ current, color, line }) {
   return (
-    <nav style={{ display: "inline-flex", border: `1px solid ${line}`, borderRadius: 8, overflow: "hidden", fontFamily: FONT, fontSize: 11, flexShrink: 0 }}>
+    <nav style={{ display: "inline-flex", flexWrap: "wrap", maxWidth: "100%", boxShadow: "4px 4px 0 var(--ink)", border: `3px solid ${line}`, borderRadius: 4, overflow: "hidden", fontFamily: FONT, fontSize: 11, flexShrink: 0 }}>
+      <a href="index.html" style={{ padding: "5px 10px", textDecoration: "none", whiteSpace: "nowrap", color: "var(--ink)" }}>⌂ Start</a>
       {PAGES.map((p, i) => (
         <a key={p.href} href={p.href} style={{
           padding: "5px 10px", textDecoration: "none", whiteSpace: "nowrap",
           background: i === current ? color : "transparent",
-          color: i === current ? "#0a1020" : "#94a3b8", fontWeight: i === current ? 600 : 400,
+          color: i === current ? "var(--ink)" : "var(--ink)", fontWeight: i === current ? 600 : 400,
         }}>{p.label}</a>
       ))}
     </nav>
@@ -383,12 +394,12 @@ function EdgeArrows({ current, color }) {
     const st = {
       position: "fixed", top: "50%", [side]: 14, transform: "translateY(-50%)", zIndex: 30,
       display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textDecoration: "none",
-      fontFamily: FONT, fontSize: 10, color: p.href ? color : "#4b5d73", opacity: p.href ? 1 : 0.6,
+      fontFamily: FONT, fontSize: 10, color: p.href ? color : "var(--ink)", opacity: p.href ? 1 : 0.6,
     };
     const circle = (
       <span style={{
-        width: 46, height: 46, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
-        fontSize: 22, border: `2px solid ${p.href ? color : "#1e2d3d"}`, background: "rgba(10,16,32,.85)",
+        width: 46, height: 46, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center",
+        fontSize: 22, boxShadow: "4px 4px 0 var(--ink)", border: `3px solid ${p.href ? color : "var(--ink)"}`, background: "var(--card)",
       }}>{side === "left" ? "‹" : "›"}</span>
     );
     const text = <span style={{ textAlign: "center", lineHeight: 1.3 }}>{p.label}<br /><span style={{ opacity: 0.6 }}>{p.tag}</span></span>;
@@ -406,11 +417,11 @@ function EdgeArrows({ current, color }) {
 function NavBtn({ label, onClick, disabled, theme }) {
   return (
     <button onClick={onClick} disabled={disabled} className="nav-btn" style={{
-      width: 44, height: 44, borderRadius: "50%", flexShrink: 0,
-      background: disabled ? "#0d1625" : theme.cell, border: `2px solid ${disabled ? "#1e2a3a" : theme.outline}`,
-      color: disabled ? "#2a3a4e" : "#fff", fontSize: 22, cursor: disabled ? "not-allowed" : "pointer",
+      width: 44, height: 44, borderRadius: 4, flexShrink: 0,
+      background: disabled ? "var(--card)" : theme.cell, boxShadow: "4px 4px 0 var(--ink)", border: `3px solid ${disabled ? "var(--ink)" : theme.outline}`,
+      color: disabled ? "var(--ink)" : "var(--ink)", fontSize: 22, cursor: disabled ? "not-allowed" : "pointer",
       display: "flex", alignItems: "center", justifyContent: "center", opacity: disabled ? 0.35 : 1,
-      boxShadow: disabled ? "none" : `0 0 16px ${theme.a(75, 62, 0.3)}`, transition: "all 0.15s",
+      boxShadow: disabled ? "none" : "4px 4px 0 var(--ink)", transition: "all 0.15s",
     }}>{label}</button>
   );
 }
@@ -443,6 +454,8 @@ function App() {
   useEffect(() => {
     try { history.replaceState(null, "", `?base=${a}&arrows=${ar}&n=${n}`); } catch (_) { /* file:// */ }
   }, [a, ar, n]);
+  // What the child is looking at, for the notes in the settings drawer.
+  useEffect(() => { if (window.Kit) Kit.setContext(`Up-arrows: ${a} ${ARW(ar)} ${n}`); }, [a, ar, n]);
   useEffect(() => {
     const onKey = e => {
       if (["ArrowRight", "ArrowUp", "+", "="].includes(e.key)) setN(v => Math.min(CFG.N_MAX[ar], v + 1));
@@ -486,36 +499,36 @@ function App() {
   }
 
   const tabStyle = on => ({
-    fontFamily: FONT, fontSize: 11, fontWeight: 500, whiteSpace: "nowrap", padding: "4px 9px", borderRadius: 7, height: 28,
-    background: on ? theme.cell : "transparent", color: on ? "#fff" : "#64748b",
+    fontFamily: FONT, fontSize: 11, fontWeight: 500, whiteSpace: "nowrap", padding: "4px 9px", borderRadius: 4, height: 28,
+    background: on ? theme.cell : "transparent", color: on ? "var(--ink)" : "var(--ink)",
   });
 
   return (
-    <div style={{ minHeight: "100vh", background: "#0a1020", color: "#e2e8f0", fontFamily: FONT,
-                  display: "flex", flexDirection: "column", alignItems: "center", padding: "16px 16px 32px" }}>
+    <div style={{ minHeight: "100vh", background: "transparent", color: "var(--ink)", fontFamily: FONT,
+                  display: "flex", flexDirection: "column", alignItems: "center", padding: "16px 16px 90px" }}>
       {/* Header */}
-      <div style={{ width: "min(880px,100%)", display: "flex", alignItems: "center", marginBottom: 10 }}>
+      <div style={{ width: "min(880px,100%)", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: DISP, fontSize: "clamp(20px,3.6vw,28px)", color: theme.outline, textShadow: `0 0 20px ${theme.a(75, 62, 0.3)}` }}>
+          <div style={{ fontFamily: DISP, fontSize: "clamp(20px,3.6vw,28px)", color: theme.outline, }}>
             Up-Arrow Towers
           </div>
-          <div style={{ fontSize: 9, color: "#4b5d73", marginTop: 2, letterSpacing: "0.09em", textTransform: "uppercase" }}>
+          <div style={{ fontSize: 9, color: "var(--ink)", marginTop: 2, letterSpacing: "0.09em", textTransform: "uppercase" }}>
             Knuth's up-arrow notation · when exponents aren't big enough
           </div>
         </div>
-        <PageSwitch current={1} color={theme.outline} line={theme.a(75, 62, 0.35)} />
+        <PageSwitch current={1} color={"var(--accent)"} line={"var(--ink)"} />
       </div>
 
       <EdgeArrows current={1} color={theme.outline} />
 
       {/* Controls */}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center", marginBottom: 10 }}>
-        <div style={{ maxWidth: "100%", overflowX: "auto", display: "flex", gap: 3, background: "#131e2e", padding: 4, borderRadius: 10 }}>
+        <div style={{ maxWidth: "100%", overflowX: "auto", display: "flex", gap: 3, background: "var(--card)", padding: 4, borderRadius: 4 }}>
           {Array.from({ length: CFG.BASE_MAX - CFG.BASE_MIN + 1 }, (_, i) => i + CFG.BASE_MIN).map(b => (
-            <button key={b} className="bt" onClick={() => setA(b)} style={{ ...tabStyle(a === b), background: a === b ? makeTheme(b).cell : "transparent" }}>{b}</button>
+            <button key={b} className="bt" onClick={() => setA(b)} style={{ ...tabStyle(a === b), background: a === b ? "var(--accent)" : "transparent" }}>{b}</button>
           ))}
         </div>
-        <div style={{ display: "flex", gap: 3, background: "#131e2e", padding: 4, borderRadius: 10 }}>
+        <div style={{ display: "flex", gap: 3, background: "var(--card)", padding: 4, borderRadius: 4 }}>
           {[1, 2, 3].map(v => (
             <button key={v} className="bt" onClick={() => changeAr(v)} style={tabStyle(ar === v)}>{ARW(v)} {ARROW_INFO[v].name}</button>
           ))}
@@ -524,35 +537,35 @@ function App() {
 
       {/* Stage */}
       <div style={{
-        width: "min(880px,100%)", background: theme.bg, borderRadius: 18, position: "relative", overflow: "hidden",
-        border: `1.5px solid ${theme.a(75, 62, 0.12)}`, boxShadow: `inset 0 0 24px #00000066`, padding: "14px 16px 10px",
+        width: "min(880px,100%)", background: theme.bg, borderRadius: 4, position: "relative", overflow: "hidden",
+        boxShadow: "4px 4px 0 var(--ink)", border: `3px solid var(--ink)`, padding: "14px 16px 10px",
       }}>
-        <div style={{ textAlign: "center", fontFamily: DISP, fontSize: "clamp(28px,5vw,44px)", color: "#f8fafc" }}>
+        <div style={{ textAlign: "center", fontFamily: DISP, fontSize: "clamp(28px,5vw,44px)", color: "var(--ink)" }}>
           <span style={{ color: theme.accent }}>{a}</span>
           <span style={{ color: theme.outline, margin: "0 4px" }}>{ARW(ar)}</span>
           <span>{n}</span>
         </div>
-        <div style={{ textAlign: "center", fontSize: 11, color: "#64748b", marginTop: 2 }}>{ARROW_INFO[ar].def(a)}</div>
+        <div style={{ textAlign: "center", fontSize: 11, color: "var(--ink)", marginTop: 2 }}>{ARROW_INFO[ar].def(a)}</div>
 
         {ar === 1 ? (
           <div style={{ minHeight: 230, display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: 6, padding: 16 }}>
             {Array.from({ length: Math.min(n, 24) }, (_, i) => (
               <span key={i} className="row" style={{ fontFamily: DISP, fontSize: 30, color: i === n - 1 ? theme.accent : theme.outline, animationDelay: `${i * 30}ms` }}>
-                {a}{i < Math.min(n, 24) - 1 && <span style={{ color: "#33475e", margin: "0 0 0 6px", fontSize: 20 }}>×</span>}
+                {a}{i < Math.min(n, 24) - 1 && <span style={{ color: "var(--ink)", margin: "0 0 0 6px", fontSize: 20 }}>×</span>}
               </span>
             ))}
-            {n > 24 && <span style={{ color: "#64748b", fontSize: 13 }}>× … ({n} copies)</span>}
+            {n > 24 && <span style={{ color: "var(--ink)", fontSize: 13 }}>× … ({n} copies)</span>}
           </div>
         ) : (
           <Tower a={a} levels={levels} more={more} theme={theme} height={260} />
         )}
 
-        <div style={{ textAlign: "center", fontFamily: DISP, fontSize: "clamp(18px,3vw,26px)", color: "#f1f5f9", minHeight: 40, overflowWrap: "anywhere" }}>
-          <span style={{ color: "#4b5d73", fontSize: "0.7em", marginRight: 8 }}>=</span>
+        <div style={{ textAlign: "center", fontFamily: DISP, fontSize: "clamp(18px,3vw,26px)", color: "var(--ink)", minHeight: 40, overflowWrap: "anywhere" }}>
+          <span style={{ color: "var(--ink)", fontSize: "0.7em", marginRight: 8 }}>=</span>
           <Rep r={cur.rep} exact={cur.exact} big />
         </div>
         {cur.rep.beyond && cur.height && (
-          <div style={{ textAlign: "center", fontSize: 11, color: "#64748b" }}>a tower of {a}s whose height is <Rep r={cur.height} /></div>
+          <div style={{ textAlign: "center", fontSize: 11, color: "var(--ink)" }}>a tower of {a}s whose height is <Rep r={cur.height} /></div>
         )}
       </div>
 
@@ -560,14 +573,14 @@ function App() {
       <div style={{ display: "flex", alignItems: "center", gap: 16, margin: "14px 0" }}>
         <NavBtn label="−" onClick={() => setN(Math.max(1, n - 1))} disabled={n === 1} theme={theme} />
         <div style={{ textAlign: "center", minWidth: 120 }}>
-          <div style={{ fontSize: 10, color: "#4b5d73", letterSpacing: "0.08em", textTransform: "uppercase" }}>n</div>
+          <div style={{ fontSize: 10, color: "var(--ink)", letterSpacing: "0.08em", textTransform: "uppercase" }}>n</div>
           <div style={{ fontSize: 22, color: theme.outline }}>{n}</div>
         </div>
         <NavBtn label="+" onClick={() => setN(Math.min(nMax, n + 1))} disabled={n === nMax} theme={theme} />
       </div>
 
       {/* Ruler */}
-      <div style={{ width: "min(880px,100%)", background: "#0e1828", borderRadius: 12, padding: "8px 10px", border: `1px solid ${theme.a(75, 62, 0.15)}`, marginBottom: 12 }}>
+      <div style={{ width: "min(880px,100%)", background: "var(--card)", borderRadius: 4, padding: "8px 10px", boxShadow: "4px 4px 0 var(--ink)", border: `3px solid var(--ink)`, marginBottom: 12 }}>
         <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
           <Ruler steps={steps} theme={theme} />
         </div>
@@ -576,8 +589,8 @@ function App() {
 
       {/* Steps + facts */}
       <div style={{ width: "min(880px,100%)", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 12 }}>
-        <div style={{ background: "#0e1828", borderRadius: 12, padding: "12px 14px", border: `1px solid ${theme.a(75, 62, 0.15)}` }}>
-          <div style={{ fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#4b5d73", marginBottom: 8 }}>
+        <div style={{ background: "var(--card)", borderRadius: 4, padding: "12px 14px", boxShadow: "4px 4px 0 var(--ink)", border: `3px solid var(--ink)` }}>
+          <div style={{ fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--ink)", marginBottom: 8 }}>
             {ar === 2 ? "built from the top down" : ar === 3 ? "each answer becomes the next height" : "step by step"}
           </div>
           {steps.slice(-12).map((s, i, arr) => {
@@ -587,39 +600,69 @@ function App() {
               : <>{a}{ARW(ar)}{s.k}</>;
             return (
               <div key={`${a}-${ar}-${s.k}`} className={`row${last ? " fresh" : ""}`} style={{
-                "--glow": theme.a(75, 62, 0.25), display: "flex", gap: 10, padding: "5px 6px", borderRadius: 6,
-                fontSize: 12, color: last ? "#f1f5f9" : "#94a3b8", animationDelay: last ? "0.5s" : "0s",
+                "--glow": "var(--ink)", display: "flex", gap: 10, padding: "5px 6px", borderRadius: 4,
+                fontSize: 12, color: last ? "var(--ink)" : "var(--ink)", animationDelay: last ? "0.5s" : "0s",
               }}>
                 <span style={{ color: theme.outline, whiteSpace: "nowrap" }}>{lhs}</span>
-                <span style={{ color: "#33475e" }}>=</span>
+                <span style={{ color: "var(--ink)" }}>=</span>
                 <span style={{ overflowWrap: "anywhere" }}><Rep r={s.rep} exact={s.exact} /></span>
               </div>
             );
           })}
           {linkExp != null && linkExp > 0 && (
-            <a href={`index.html?base=${a}&exp=${linkExp}`} className="tool" style={{ marginTop: 8, color: theme.outline, border: `1px solid ${theme.a(75, 62, 0.3)}` }}>
+            <a href={`powers.html?base=${a}&exp=${linkExp}`} className="tool" style={{ marginTop: 8, color: theme.outline, boxShadow: "4px 4px 0 var(--ink)", border: `3px solid var(--ink)` }}>
               ▦ see {a}{sup(linkExp)} as a field of cells →
             </a>
           )}
         </div>
-        <div style={{ background: "#0e1828", borderRadius: 12, padding: "12px 14px", border: `1px solid ${theme.a(75, 62, 0.15)}` }}>
-          <div style={{ fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#4b5d73", marginBottom: 8 }}>how big is that?</div>
+        <div style={{ background: "var(--card)", borderRadius: 4, padding: "12px 14px", boxShadow: "4px 4px 0 var(--ink)", border: `3px solid var(--ink)` }}>
+          <div style={{ fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--ink)", marginBottom: 8 }}>how big is that?</div>
           {facts.map((f, i) => (
-            <div key={`${a}-${ar}-${n}-${i}`} className="row" style={{ fontSize: 12, color: "#a5b4c8", lineHeight: 1.6, marginBottom: 6, animationDelay: `${0.7 + i * 0.12}s` }}>{f}</div>
+            <div key={`${a}-${ar}-${n}-${i}`} className="row" style={{ fontSize: 12, color: "var(--ink)", lineHeight: 1.6, marginBottom: 6, animationDelay: `${0.7 + i * 0.12}s` }}>{f}</div>
           ))}
-          <div style={{ fontSize: 11, color: "#4b5d73", lineHeight: 1.6, marginTop: 10 }}>
+          <div style={{ fontSize: 11, color: "var(--ink)", lineHeight: 1.6, marginTop: 10 }}>
             One arrow repeats multiplication. Two arrows repeat powers: the new {a} goes underneath and the
             whole old tower becomes its exponent. Three arrows repeat towers.
           </div>
         </div>
       </div>
 
-      <div style={{ fontSize: 9, color: "#334155", letterSpacing: "0.08em", marginTop: 14 }}>← → or ± to change n</div>
+      <div style={{ fontSize: 9, color: "var(--ink)", letterSpacing: "0.08em", marginTop: 14 }}>← → or ± to change n</div>
     </div>
   );
 }
 
+// ═══════════════════════════════════════════════════════════════
+//  § 8  SETTINGS (in the Kit drawer) AND MOUNT
+// ═══════════════════════════════════════════════════════════════
+if (window.Kit) Kit.addSection("This page", box => {
+  const p = document.createElement("p");
+  p.className = "set-note";
+  p.textContent = "This page has no switches yet. Choose the base and the arrows on the page. Very big towers are described, not written out in full.";
+  box.appendChild(p);
+});
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+<script src="js/kit.js"></script>
+<script>
+  Kit.init({
+    site: "Exponents", version: "2.0.0", date: "2026-12-21", key: "exponents",
+    log: [
+      { version: "2.0.0", date: "2026-12-21", changes: [
+        "Restructured to the shared house style: one ⚙ settings drawer on every page.",
+        "New start screen (index.html) with three large choices.",
+        "The exponent field moved to powers.html; its settings are in the drawer.",
+        "Up-arrow and number-line pages got the same drawer, with notes and this log.",
+        "Plainer words on the start screen and the powers page header.",
+        "Previous site kept in Archive/V1." ] },
+      { version: "1.0", date: "2026-10-27", changes: [
+        "Exponent field: zoomable, with a step animation (PRs 1 and 2).",
+        "Up-arrow towers page (PRs 1 and 2).",
+        "Number line: first version, then the guided journey, to-scale line and sourced definitions (PRs 3 to 9).",
+        "Settings button on the number line, hidden regional names, small numbers (PR 10).",
+        "Version numbers were not used before 2.0.0; this entry covers PRs 1 to 10." ] }
+    ]
+  });
 </script>
 </body>
 </html>
